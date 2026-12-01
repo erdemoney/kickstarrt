@@ -47,6 +47,12 @@ show up directly in the `just init` prompts.
 - **Private Usenet trackers** (nzb-style invite sites) are the other common route; they work the
   same way, one indexer at a time.
 
+### Oracle VPS compatibility
+
+Some indexers block requests from Oracle Cloud VPS IP ranges. DrunkenSlug and NZBFinder have blocked
+access from Oracle VPS addresses, while NZBGeek and AltHub have worked. Indexer access policies and
+IP reputation can change, so test access from your VPS before choosing an indexer.
+
 Anything torrent-based is not useful here: there is no torrent client in the stack, and results
 from a torrent indexer cannot be fetched over NNTP.
 

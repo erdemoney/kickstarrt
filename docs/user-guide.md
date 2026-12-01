@@ -60,6 +60,8 @@ your favorites and mark them watched or unwatched.
 ## Recommended apps
 
 The web app works on most devices, but a dedicated app usually provides a better experience.
+This stack's `.strm`-based libraries do not work properly in many clients. For Apple TV and iOS,
+**[JellySee](https://apps.apple.com/us/app/jellysee/id6748783768)** is the best client by far.
 
 - **Official Jellyfin apps** for Android, Android TV/Google TV, iPhone, iPad, Apple TV, and desktop
   computers
