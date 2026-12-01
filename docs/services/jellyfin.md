@@ -49,6 +49,11 @@ place. After Jellyfin has been recreated with the tmpfs, remove stale files from
 `/var/cache/kickstarrt/jellyfin-transcode` to reclaim that disk space; do not remove files from the
 directory while the old Jellyfin container is still using it.
 
+## Intro skipping
+
+The standard Intro Skipper plugin does not work with this setup. To enable intro skipping, use
+[TheIntroDB's Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin) instead.
+
 ## Troubleshooting
 
 If a library is empty or an import is missing, confirm the library path above, run **Scan All
