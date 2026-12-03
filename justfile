@@ -222,7 +222,7 @@ health:
 # when the plan has already been reviewed. API calls run from a temporary
 # container on the internal network, keeping Docker service names private.
 
-# Reconcile app integrations, including Maintainerr's Jellyfin, Seerr and *arr connections.
+# Reconcile app integrations
 [arg("yes", long="yes", value="--yes", help="apply all planned changes without prompting")]
 [arg("dry_run", long="dry-run", value="--dry-run", help="discover and display changes without applying them")]
 [group('Integrations')]
