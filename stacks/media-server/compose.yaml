@@ -30,7 +30,7 @@ x-unprivileged: &unprivileged
 
 services:
   jellyfin:
-    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls61
+    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62
     container_name: jellyfin
     <<: *lsio-init
     environment:
@@ -257,7 +257,7 @@ services:
       start_period: 30s
 
   infinidysk:
-    image: ghcr.io/infinidysk/infinidysk:v1.7.2
+    image: ghcr.io/infinidysk/infinidysk:v1.7.3
     container_name: infinidysk
     <<: *puid-init
     environment:
