@@ -275,15 +275,6 @@ services:
       NZBDAV_CONFIG__GENERAL__BASE_URL: "http://infinidysk:3000"
       NZBDAV_CONFIG__MEDIA__LIBRARY_DIR: "/mnt/usenet/library"
       NZBDAV_CONFIG__REPAIR__ENABLE: "true"
-      # Optional segment cache: uses /config disk and reduces provider reads.
-      # NZBDAV_CONFIG__USENET__SEGMENT_CACHE__ENABLED: "true"
-      # NZBDAV_CONFIG__USENET__SEGMENT_CACHE__MAX_GB: "10"
-      # Optional provider rate limit in Mbps; 0 is unlimited.
-      # NZBDAV_CONFIG__USENET__BANDWIDTH_LIMIT_MBPS: "0"
-      # Extra workers do not increase provider capacity.
-      # NZBDAV_CONFIG__QUEUE__WORKER_COUNT: "1"
-      # Raise for long article checks on large season packs.
-      # QUEUE_ITEM_STUCK_MINUTES: "5"
       NZBDAV_CONFIG__USENET__PROVIDERS: >-
         ${INFINIDYSK_PROVIDERS:-}
       NZBDAV_CONFIG__ARR__INSTANCES: >-
