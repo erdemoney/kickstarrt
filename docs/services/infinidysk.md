@@ -64,10 +64,10 @@ but it also misses truncation in the middle of a file — importing media that o
 someone plays it — so it trades false failures for false passes.
 
 One caveat in the other direction: a full sweep is a long in-queue phase, and the stuck-item
-watchdog fails an item after three cumulative stalls of five minutes without progress. Raise
-`QUEUE_ITEM_STUCK_MINUTES` (commented in `compose.yaml`) before blaming a release if large season
-packs start failing in the queue. `queue.worker-count` stays at 1 by design — extra workers share
-the same connection pool and add no provider capacity.
+watchdog fails an item after three cumulative stalls of five minutes without progress. If large
+season packs start failing in the queue, adjust the watchdog threshold in the Settings UI before
+blaming a release. Keep `queue.worker-count` at 1 — extra workers share the same connection pool and
+add no provider capacity.
 
 `just prepare` creates and owns the `/mnt/usenet` tree, including the library and staging
 directories, for `ENV_PUID`/`ENV_PGID`; no manual directory setup is needed. Three path invariants
@@ -150,11 +150,10 @@ provider allowance to match, bearing in mind the shipped Direct Play profile del
 UHD remuxes.
 
 Shared streams (on by default) collapse the probe request and the playback request onto one fetch
-and keep a stream briefly warm after the last reader disconnects, but nothing survives that. To
-make repeat plays local, uncomment the segment-cache keys in `compose.yaml`; to cap the rate,
-uncomment `NZBDAV_CONFIG__USENET__BANDWIDTH_LIMIT_MBPS`. A failed play can add a burst, because
-repair fetches source and parity slices to reconstruct what it can — rare, and bounded by the PAR2
-limits above.
+and keep a stream briefly warm after the last reader disconnects, but nothing survives that. Use the
+Settings UI to enable segment caching for repeat plays or to cap provider bandwidth. A failed play
+can add a burst, because repair fetches source and parity slices to reconstruct what it can — rare,
+and bounded by the PAR2 limits above.
 
 ## Repairs and the database
 

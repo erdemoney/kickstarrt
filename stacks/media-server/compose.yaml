@@ -48,8 +48,6 @@ services:
       - "traefik.http.routers.jellyfin.entrypoints=${JELLYFIN_ENTRYPOINTS:-https-tailnet}"
       - "traefik.http.routers.jellyfin.rule=Host(`${SUB_DOMAIN_JELLYFIN}.${DOMAIN}`) || Host(`watch.${DOMAIN}`)"
       - "traefik.http.routers.jellyfin.tls=true"
-      # Tailnet-only by default; public access is opt-in.
-      # Entrypoints already apply CrowdSec.
       - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8096/health"]
@@ -207,13 +205,9 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/recyclarr:/config
-    # The stock entrypoint runs the server. Until `just wire` writes
-    # secrets.yml, the server exits with a fatal error naming the missing
-    # secret and the restart policy retries it.
     read_only: true
     tmpfs:
       - /tmp
-    # Recyclarr 9 runs a server; probe its management port instead of a cron process.
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:7983/livez || exit 1"]
       interval: 30s
@@ -260,7 +254,6 @@ services:
       FRONTEND_BACKEND_API_KEY: ${INFINIDYSK_API_KEY:-}
       SECURE_COOKIES: "true"
       TRUST_PROXY: "1"
-      # These environment variables are authoritative over the settings UI.
       NZBDAV_CONFIG__API__KEY: ${INFINIDYSK_API_KEY:-}
       NZBDAV_CONFIG__API__CATEGORIES: "tv,movies"
       NZBDAV_CONFIG__API__IMPORT_STRATEGY: "strm"
@@ -270,15 +263,6 @@ services:
       NZBDAV_CONFIG__GENERAL__BASE_URL: "http://infinidysk:3000"
       NZBDAV_CONFIG__MEDIA__LIBRARY_DIR: "/mnt/usenet/library"
       NZBDAV_CONFIG__REPAIR__ENABLE: "true"
-      # Optional segment cache: uses /config disk and reduces provider reads.
-      # NZBDAV_CONFIG__USENET__SEGMENT_CACHE__ENABLED: "true"
-      # NZBDAV_CONFIG__USENET__SEGMENT_CACHE__MAX_GB: "10"
-      # Optional provider rate limit in Mbps; 0 is unlimited.
-      # NZBDAV_CONFIG__USENET__BANDWIDTH_LIMIT_MBPS: "0"
-      # Extra workers do not increase provider capacity.
-      # NZBDAV_CONFIG__QUEUE__WORKER_COUNT: "1"
-      # Raise for long article checks on large season packs.
-      # QUEUE_ITEM_STUCK_MINUTES: "5"
       NZBDAV_CONFIG__USENET__PROVIDERS: >-
         ${INFINIDYSK_PROVIDERS:-}
       NZBDAV_CONFIG__ARR__INSTANCES: >-

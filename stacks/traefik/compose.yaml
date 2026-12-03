@@ -12,21 +12,21 @@ services:
     cap_drop:
       - ALL
     cap_add:
-      # Write to host-owned ACME and log bind mounts.
+      # Needed for host-owned ACME and log bind mounts.
       - DAC_OVERRIDE
-      # Bind to privileged ports 80 and 443.
+      # Needed to bind ports 80 and 443.
       - NET_BIND_SERVICE
     environment:
       CF_DNS_API_TOKEN: ${CLOUDFLARE_DNS_TOKEN}
       TRAEFIK_DASHBOARD_CREDENTIALS: ${TRAEFIK_DASHBOARD_CREDENTIALS}
-    # Load .env for the CrowdSec key used in dynamic.yml.
+    # dynamic.yml reads the CrowdSec key from .env.
     env_file:
       - path: .env
         required: false
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      # Public and tailnet entrypoints bind to separate host IPs.
+      # Public HTTPS maps host :443 to container :8443; tailnet uses :443.
       - "${PUBLIC_BIND}:80:80"
       - "${PUBLIC_BIND}:443:8443"
       - "${TAILNET_IP}:80:80"
@@ -68,7 +68,6 @@ services:
     cap_drop:
       - ALL
     cap_add:
-      # Repair ownership and write state in bind mounts.
       - CHOWN
       - DAC_OVERRIDE
     environment:
@@ -104,7 +103,7 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in the stack .env}
       TAILNET_IP: ${TAILNET_IP:?set TAILNET_IP in the stack .env}
-    # Bind DNS to the tailnet; UFW mode also requires ufw-docker.
+    # Docker-published DNS bypasses UFW INPUT; UFW mode requires ufw-docker.
     ports:
       - ${TAILNET_IP:?set TAILNET_IP in the stack .env}:53:53/udp
       - ${TAILNET_IP:?set TAILNET_IP in the stack .env}:53:53/tcp
