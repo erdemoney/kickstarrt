@@ -33,6 +33,7 @@ validate:
     @for s in {{ stack_list }}; do \
         echo "-- stacks/$s/compose.yaml" \
         && DOMAIN="${DOMAIN:-example.test}" \
+           RECYCLARR_API_KEY="${RECYCLARR_API_KEY:-example}" \
            docker compose -f "stacks/$s/compose.yaml" config -q || exit 1 \
     ; done
 

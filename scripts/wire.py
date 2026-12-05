@@ -16,7 +16,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -1023,27 +1022,45 @@ def recyclarr_change(config_dir: Path, keys: dict[str, str]) -> Change | None:
             ],
             "recreate recyclarr",
         )
-        for attempt in range(1, 4):
-            try:
-                run_command(
-                    [
-                        "docker",
-                        "compose",
-                        "-f",
-                        str(compose),
-                        "exec",
-                        "-T",
-                        "recyclarr",
-                        "recyclarr",
-                        "sync",
-                    ],
-                    "initial recyclarr sync",
-                )
-                return
-            except WireError:
-                if attempt == 3:
-                    raise
-                time.sleep(10)
+        # The server migrates state and downloads the guides on first start, so
+        # gate the initial sync on readiness instead of a fixed retry delay.
+        run_command(
+            [
+                "docker",
+                "compose",
+                "-f",
+                str(compose),
+                "exec",
+                "-T",
+                "recyclarr",
+                "sh",
+                "-c",
+                (
+                    "attempt=0; "
+                    'while [ "$attempt" -lt 150 ]; do '
+                    "wget -q --spider http://127.0.0.1:7983/readyz && exit 0; "
+                    "attempt=$((attempt + 1)); "
+                    "sleep 2; "
+                    "done; "
+                    "exit 1"
+                ),
+            ],
+            "wait for recyclarr server",
+        )
+        run_command(
+            [
+                "docker",
+                "compose",
+                "-f",
+                str(compose),
+                "exec",
+                "-T",
+                "recyclarr",
+                "recyclarr",
+                "sync",
+            ],
+            "initial recyclarr sync",
+        )
 
     return Change(
         "recyclarr", "update API secrets and run initial sync", changed, apply

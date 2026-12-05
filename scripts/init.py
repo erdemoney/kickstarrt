@@ -317,6 +317,12 @@ def configure_infinidysk(media: EnvFile, force: bool, changes: list[str]) -> Non
         changes.append("InfiniDysk API key")
 
 
+def configure_recyclarr(media: EnvFile, changes: list[str]) -> None:
+    if not media.get("RECYCLARR_API_KEY"):
+        media.set("RECYCLARR_API_KEY", secrets.token_hex(32))
+        changes.append("Recyclarr API key")
+
+
 def detected_ids() -> tuple[str, str]:
     uid = os.getuid() or 1000
     gid = os.getgid() or 1000
@@ -520,6 +526,7 @@ def configure_env(force: bool) -> list[str]:
         changes.append("ENV_PGID")
 
     configure_infinidysk(media, force, changes)
+    configure_recyclarr(media, changes)
 
     if force or not traefik.get("TRAEFIK_DASHBOARD_CREDENTIALS"):
         if confirm(

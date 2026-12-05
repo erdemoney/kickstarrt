@@ -34,6 +34,7 @@ jobs:
           export DOMAIN=example.test
           export TAILNET_IP=127.0.0.1
           export PUBLIC_BIND=127.0.0.1
+          export RECYCLARR_API_KEY=example
           stacks="$(python3 -m scripts.stacks)"
           for stack in $stacks; do
             echo "::group::docker compose config stacks/$stack"

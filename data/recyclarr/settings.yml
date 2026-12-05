@@ -1,3 +1,10 @@
+server:
+  schedule:
+    cron: "@daily"
+  # Keep `docker logs recyclarr` readable; Docker redirects stdout, so the default is JSON.
+  logging:
+    format: text
+
 resource_providers:
   - name: kickstarrt-sonarr-custom-formats
     type: custom-formats
