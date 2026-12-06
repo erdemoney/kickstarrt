@@ -59,7 +59,7 @@ Public hostnames are for browsers.
 | Radarr | `http://radarr:7878` | 7878 | Settings → General → API Key |
 | Sonarr | `http://sonarr:8989` | 8989 | Settings → General → API Key |
 | Prowlarr | `http://prowlarr:9696` | 9696 | Settings → General → API Key |
-| Recyclarr | — | — | Managed automatically; nothing to paste |
+| Recyclarr | `http://recyclarr:7982` | 7982 | Generated `RECYCLARR_API_KEY` in `stacks/media-server/.env` |
 | Bazarr | `http://bazarr:6767` | 6767 | Outbound only |
 | InfiniDysk | `http://infinidysk:3000` | 3000 | Generated `INFINIDYSK_API_KEY` in `stacks/media-server/.env` |
 

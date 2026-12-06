@@ -6,9 +6,12 @@ nav_order: 9
 
 # Recyclarr: quality profiles
 
-Recyclarr synchronizes the tracked quality profiles into Radarr and Sonarr. The container reads
-`data/recyclarr/configs/radarr.yml` and `sonarr.yml`, creates the profiles on the first run, and
-syncs them daily. There is nothing to paste into either Arr UI.
+Recyclarr synchronizes the tracked quality profiles into Radarr and Sonarr. The container runs the
+Recyclarr server, which reads `data/recyclarr/configs/radarr.yml` and `sonarr.yml`, creates the
+profiles on the first run, and syncs them daily on its built-in schedule. There is nothing to paste
+into either Arr UI. `just init` generates the server API key (`RECYCLARR_API_KEY`) in
+`stacks/media-server/.env`; the schedule and console log format live in
+`data/recyclarr/settings.yml`.
 
 ## Why these profiles are custom
 
@@ -87,7 +90,10 @@ Edit the YAML under `data/recyclarr/configs/` when changing scores, quality tier
 Local custom formats live under `data/recyclarr/custom-formats/` and are registered in
 `data/recyclarr/settings.yml`. The comments in the config files explain the corresponding TRaSH IDs
 and local rules. Recyclarr syncs the naming settings but does not bulk-rename files already in the
-library; use the Arr rename-files action if you want existing files to adopt the new format. Force a
+library; use the Arr rename-files action if you want existing files to adopt the new format. The
+shipped `settings.yml` schedules a sync once a day (`server.schedule.cron: "@daily"`, local time from
+the mounted `/etc/localtime`) and keeps `docker logs` readable (`server.logging.format: text`).
+Config file edits reload automatically; changes to `settings.yml` need a container restart. Force a
 sync after editing:
 
 ```bash
@@ -99,6 +105,9 @@ If a profile is missing or an Arr API key was regenerated, run `just wire`, then
 ```bash
 docker logs recyclarr
 ```
+
+Recyclarr 9 validates every configuration file at startup and stops when any is invalid, which shows
+up as a restart loop. `docker logs recyclarr` names the failing file and line.
 
 ## Further reading
 
