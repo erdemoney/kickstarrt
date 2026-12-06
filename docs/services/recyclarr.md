@@ -107,7 +107,8 @@ docker logs recyclarr
 ```
 
 Recyclarr 9 validates every configuration file at startup and stops when any is invalid, which shows
-up as a restart loop. `docker logs recyclarr` names the failing file and line.
+up as a restart loop. A missing `secrets.yml` before the first `just wire` run is expected;
+`docker logs recyclarr` names the failing file and line.
 
 ## Further reading
 

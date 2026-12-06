@@ -208,14 +208,9 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/recyclarr:/config
-    # Wait for `just wire` to create secrets before starting Recyclarr.
-    entrypoint: ["/sbin/tini", "--", "/bin/sh", "-c"]
-    command:
-      - |
-        until [ -s /config/secrets.yml ]; do
-          sleep 5
-        done
-        exec /entrypoint.sh recyclarr-server
+    # The stock entrypoint runs the server. Until `just wire` writes
+    # secrets.yml, the server exits with a fatal error naming the missing
+    # secret and the restart policy retries it.
     read_only: true
     tmpfs:
       - /tmp
