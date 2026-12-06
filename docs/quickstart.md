@@ -342,8 +342,8 @@ just health
 ```
 
 From a tailnet device, the expected result is that each configured hostname opens over HTTPS and
-the wildcard certificate is valid. Continue with app setup even if Recyclarr is waiting for
-`just wire`; that is expected before its secrets exist.
+the wildcard certificate is valid. Continue with app setup even if Recyclarr is restarting because
+its secrets do not exist yet; `just wire` writes them and the container then starts normally.
 
 ## 9. Set up the apps
 
