@@ -26,15 +26,11 @@ http:
           logLevel: INFO
           crowdsecMode: stream
           updateMaxFailure: -1
-          # false = fail-open at startup too: with crowdsec@file on the whole https
-          # entrypoint, `true` would stall ALL external traffic whenever Traefik
-          # (re)starts while CrowdSec is down. The cost: banned IPs slip through for
-          # the seconds until the first stream sync completes - acceptable here.
+          # Fail open while CrowdSec's decision stream initializes.
           streamStartupBlock: false
           crowdsecLapiScheme: http
           crowdsecLapiHost: crowdsec:8080
-          # Go template - Traefik renders dynamic config files through text/template.
-          # Shell-style ${VAR} is NOT substituted here and would be sent to LAPI verbatim.
+          # Traefik uses Go templates here; shell-style ${VAR} is not expanded.
           crowdsecLapiKey: '{{ env "CROWDSEC_BOUNCER_API_KEY" }}'
           forwardedHeadersTrustedIPs:
             - 127.0.0.1/8
