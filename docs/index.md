@@ -87,7 +87,7 @@ data/                    runtime config that lives in code
   recyclarr/             shipped Direct Play (+ Sonarr Direct Play (Anime)) quality profiles + bootstrap (synced by recyclarr)
 .github/                 CI checks (workflow) + Renovate pipeline (workflow + global config)
 docs/                    this wiki (GitHub Pages)
-justfile                 ops recipes (just up, just update-all, ...)
+justfile                 ops recipes (just up, just update, ...)
 ```
 
 ## Page map

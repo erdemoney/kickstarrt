@@ -82,36 +82,35 @@ up dry_run="":
         fi
     done
 
-# Pull + recreate one service, searched across all stacks, e.g. `just update jellyfin`.
-update service:
+# Pull + recreate changed containers for all stacks, or one service e.g. `just update jellyfin`.
+update service="":
     #!/usr/bin/env bash
     set -euo pipefail
-    found=0
-    for s in {{ stack_list }}; do
-        if docker compose -f "stacks/$s/compose.yaml" config --services | grep -qx "{{ service }}"; then
-            echo "-- $s/{{ service }}"
-            docker compose -f "stacks/$s/compose.yaml" pull "{{ service }}"
-            docker compose -f "stacks/$s/compose.yaml" up -d --remove-orphans "{{ service }}"
-            found=1
-            break
+    if [ -n "{{ service }}" ]; then
+        found=0
+        for s in {{ stack_list }}; do
+            if docker compose -f "stacks/$s/compose.yaml" config --services | grep -qx "{{ service }}"; then
+                echo "-- $s/{{ service }}"
+                docker compose -f "stacks/$s/compose.yaml" pull "{{ service }}"
+                docker compose -f "stacks/$s/compose.yaml" up -d --remove-orphans "{{ service }}"
+                found=1
+                break
+            fi
+        done
+        if [ "$found" -eq 0 ]; then
+            echo "no service '{{ service }}' in any stack" >&2
+            exit 1
         fi
-    done
-    if [ "$found" -eq 0 ]; then
-        echo "no service '{{ service }}' in any stack" >&2
-        exit 1
+    else
+        for s in {{ stack_list }}; do
+            echo "-- pulling $s"
+            docker compose -f "stacks/$s/compose.yaml" pull
+        done
+        for s in {{ stack_list }}; do
+            echo "-- $s"
+            docker compose -f "stacks/$s/compose.yaml" up -d --remove-orphans
+        done
     fi
-    just clean
-
-# Update all containers to the images referenced in compose (pull + recreate changed ones)
-update-all:
-    @for s in {{ stack_list }}; do \
-        echo "-- pulling $s" \
-        && docker compose -f "stacks/$s/compose.yaml" pull || exit 1 \
-    ; done
-    @for s in {{ stack_list }}; do \
-        echo "-- $s" \
-        && docker compose -f "stacks/$s/compose.yaml" up -d --remove-orphans || exit 1 \
-    ; done
     just clean
 
 # Restart one stack, e.g. `just restart traefik`
