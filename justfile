@@ -91,7 +91,7 @@ update service:
         if docker compose -f "stacks/$s/compose.yaml" config --services | grep -qx "{{ service }}"; then
             echo "-- $s/{{ service }}"
             docker compose -f "stacks/$s/compose.yaml" pull "{{ service }}"
-            docker compose -f "stacks/$s/compose.yaml" up -d "{{ service }}"
+            docker compose -f "stacks/$s/compose.yaml" up -d --remove-orphans "{{ service }}"
             found=1
             break
         fi
@@ -100,6 +100,7 @@ update service:
         echo "no service '{{ service }}' in any stack" >&2
         exit 1
     fi
+    just clean
 
 # Update all containers to the images referenced in compose (pull + recreate changed ones)
 update-all:
@@ -109,8 +110,9 @@ update-all:
     ; done
     @for s in {{ stack_list }}; do \
         echo "-- $s" \
-        && docker compose -f "stacks/$s/compose.yaml" up -d || exit 1 \
+        && docker compose -f "stacks/$s/compose.yaml" up -d --remove-orphans || exit 1 \
     ; done
+    just clean
 
 # Restart one stack, e.g. `just restart traefik`
 restart stack:
@@ -166,13 +168,12 @@ down:
 
 # This is also the entry point used by the optional overnight systemd timer.
 
-# Show Docker disk usage, then interactively prune unused resources (not volumes).
+# Show disk usage, then prune unused images and build cache (volumes kept).
 [group('Maintenance')]
 clean:
     docker system df
-    docker system prune
-    docker image prune -a
-    sudo apt-get clean
+    docker image prune -a -f
+    docker builder prune -f
 
 # Pull the reviewed default branch, update changed containers, and verify the result.
 [group('Maintenance')]
