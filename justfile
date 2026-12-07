@@ -171,6 +171,8 @@ down:
 clean:
     docker system df
     docker system prune
+    docker image prune -a
+    sudo apt-get clean
 
 # Pull the reviewed default branch, update changed containers, and verify the result.
 [group('Maintenance')]
