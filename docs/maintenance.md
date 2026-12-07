@@ -16,7 +16,7 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | --- | --- |
 | `just init` | Create or reconcile `.env` files and fill interactive secrets. |
 | `just up` / `just down` | Start or stop every stack. `just up --dry-run` previews changes. |
-| `just update-all` / `just update <svc>` | Pull fresh images, recreate changed containers (removing orphans), then reclaim disk with `just clean`, or update one service. |
+| `just update [svc]` | Pull fresh images, recreate changed containers (removing orphans), then run `just clean`. Omit `<svc>` to update every stack. |
 | `just clean` | Show Docker disk usage, then non-interactively prune unused images and build cache. Volumes are preserved. |
 | `just maintenance-run` | Fast-forward Git, update all stacks, then run health checks. |
 | `just maintenance-schedule` | Install the overnight maintenance timer (default: 03:00 host-local time). |
