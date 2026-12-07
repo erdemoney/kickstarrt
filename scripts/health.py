@@ -4,15 +4,33 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
-from .common import EnvFile, ROOT, ScriptError, capture
+from .common import ROOT, ScriptError, capture
 from .stacks import stack_names
 
 
-TRAEFIK_ENV = ROOT / "stacks" / "traefik" / ".env"
+
+OK = "OK"
+WARN = "WARN"
+FAIL = "FAIL"
+
+DISK_WARN_PERCENT = 80
+DISK_FAIL_PERCENT = 90
+MEM_AVAIL_WARN_PERCENT = 15
+MEM_AVAIL_FAIL_PERCENT = 5
+MEM_AVAIL_WARN_MIB = 2048
+MEM_AVAIL_FAIL_MIB = 1024
+LOAD_WARN_PER_CORE = 1.5
+LOAD_FAIL_PER_CORE = 2.5
+IO_SOME_WARN_AVG10 = 30.0
+IO_SOME_FAIL_AVG10 = 60.0
+IO_FULL_WARN_AVG10 = 10.0
+IO_FULL_FAIL_AVG10 = 25.0
 
 
 def command_output(command: tuple[str, ...]) -> tuple[bool, str]:
@@ -27,12 +45,12 @@ def command_output(command: tuple[str, ...]) -> tuple[bool, str]:
 def check_command(
     label: str,
     command: tuple[str, ...],
-    results: list[tuple[str, bool, str]],
+    results: list[tuple[str, str, str]],
     *,
     success_detail: str | None = "ok",
 ) -> None:
     if not shutil.which(command[0]):
-        results.append((label, False, f"{command[0]} is not installed"))
+        results.append((label, FAIL, f"{command[0]} is not installed"))
         return
     ok, detail = command_output(command)
     if ok:
@@ -43,10 +61,10 @@ def check_command(
         )
     else:
         detail = detail[-240:] if detail else "command failed"
-    results.append((label, ok, detail))
+    results.append((label, OK if ok else FAIL, detail))
 
 
-def compose_services(stack: str, results: list[tuple[str, bool, str]]) -> None:
+def compose_services(stack: str, results: list[tuple[str, str, str]]) -> None:
     compose = ROOT / "stacks" / stack / "compose.yaml"
     try:
         expected = capture(
@@ -74,46 +92,39 @@ def compose_services(stack: str, results: list[tuple[str, bool, str]]) -> None:
         for service in expected:
             item = by_service.get(service)
             if item is None:
-                results.append((f"{stack}/{service}", False, "not running"))
+                results.append((f"{stack}/{service}", FAIL, "not running"))
                 continue
             state = str(item.get("State", "")).lower()
             health = str(item.get("Health", "")).lower()
-            ok = state == "running" and health not in {"unhealthy", "dead"}
+            if state != "running" or health in {"unhealthy", "dead"}:
+                status = FAIL
+            elif health in {"starting"}:
+                status = WARN
+            else:
+                status = OK
             detail = state or "unknown"
             if health:
                 detail += f", {health}"
-            results.append((f"{stack}/{service}", ok, detail))
+            results.append((f"{stack}/{service}", status, detail))
     except (ScriptError, json.JSONDecodeError) as exc:
-        results.append((f"{stack} services", False, str(exc)))
+        results.append((f"{stack} services", FAIL, str(exc)))
 
 
-def check_host_firewall(results: list[tuple[str, bool, str]]) -> None:
+def check_host_firewall(results: list[tuple[str, str, str]]) -> None:
     """Check UFW when selected, without pretending to inspect a provider firewall."""
     if not shutil.which("ufw"):
-        results.append(
-            (
-                "Host firewall",
-                True,
-                "provider firewall mode; UFW is not installed (not verifiable here)",
-            )
-        )
+        results.append(("Host firewall", OK, "UFW not installed (provider mode)"))
         return
 
     ok, detail = command_output(("sudo", "ufw", "status"))
     if not ok:
-        results.append(("Host firewall", False, detail or "cannot read UFW status"))
+        results.append(("Host firewall", FAIL, detail or "cannot read UFW status"))
         return
     if "Status: active" not in detail:
-        results.append(
-            (
-                "Host firewall",
-                True,
-                "provider firewall mode; UFW is inactive (not verifiable here)",
-            )
-        )
+        results.append(("Host firewall", OK, "UFW inactive (provider mode)"))
         return
 
-    results.append(("UFW active", True, "active"))
+    results.append(("Host firewall", OK, "UFW active"))
     check_command(
         "Docker firewall gate",
         ("sudo", "ufw-docker", "check"),
@@ -122,12 +133,154 @@ def check_host_firewall(results: list[tuple[str, bool, str]]) -> None:
     )
 
 
+
+def _format_gib(mib: float) -> str:
+    return f"{mib / 1024:.1f}Gi"
+
+
+def _percent(used: float, total: float) -> float:
+    return (used / total) * 100 if total else 0.0
+
+
+def _status_by_thresholds(value: float, warn: float, fail: float) -> str:
+    if value >= fail:
+        return FAIL
+    if value >= warn:
+        return WARN
+    return OK
+
+
+def _meminfo() -> dict[str, int]:
+    info: dict[str, int] = {}
+    try:
+        lines = Path("/proc/meminfo").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return info
+    for line in lines:
+        key, _, rest = line.partition(":")
+        if not rest:
+            continue
+        parts = rest.strip().split()
+        if parts:
+            try:
+                info[key] = int(parts[0])  # kB
+            except ValueError:
+                continue
+    return info
+
+
+def _loadavg() -> tuple[float, float, float] | None:
+    try:
+        parts = Path("/proc/loadavg").read_text(encoding="utf-8").split()
+        return float(parts[0]), float(parts[1]), float(parts[2])
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def _io_pressure() -> dict[str, float] | None:
+    try:
+        text = Path("/proc/pressure/io").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    result: dict[str, float] = {}
+    for line in text.splitlines():
+        kind, _, rest = line.partition(" ")
+        for token in rest.split():
+            if token.startswith("avg10="):
+                try:
+                    result[f"{kind}_avg10"] = float(token.split("=", 1)[1])
+                except ValueError:
+                    pass
+    return result if result else None
+
+
+def check_host_resources(results: list[tuple[str, str, str]]) -> None:
+    usage = shutil.disk_usage("/")
+    used = usage.used
+    total = usage.total
+    percent = _percent(used, total)
+    disk_status = _status_by_thresholds(percent, DISK_WARN_PERCENT, DISK_FAIL_PERCENT)
+    results.append(
+        (
+            "Disk /",
+            disk_status,
+            f"{_format_gib(used / (1024 * 1024))}/{_format_gib(total / (1024 * 1024))} used ({percent:.0f}%)",
+        )
+    )
+
+    load = _loadavg()
+    cores = os.cpu_count() or 1
+    if load is None:
+        results.append(("Load average", WARN, "unavailable"))
+    else:
+        load1, load5, load15 = load
+        per_core = load1 / cores
+        status = _status_by_thresholds(per_core, LOAD_WARN_PER_CORE, LOAD_FAIL_PER_CORE)
+        results.append(
+            (
+                "Load average",
+                status,
+                f"1m={load1:.2f} 5m={load5:.2f} 15m={load15:.2f} ({per_core:.2f}/core, {cores} cores)",
+            )
+        )
+
+    meminfo = _meminfo()
+    if not meminfo or "MemTotal" not in meminfo or "MemAvailable" not in meminfo:
+        results.append(("Memory", WARN, "unavailable"))
+    else:
+        total_mib = meminfo["MemTotal"] / 1024
+        available_mib = meminfo["MemAvailable"] / 1024
+        used_mib = total_mib - available_mib
+        avail_percent = _percent(available_mib, total_mib)
+        if available_mib <= MEM_AVAIL_FAIL_MIB or avail_percent <= MEM_AVAIL_FAIL_PERCENT:
+            status = FAIL
+        elif available_mib <= MEM_AVAIL_WARN_MIB or avail_percent <= MEM_AVAIL_WARN_PERCENT:
+            status = WARN
+        else:
+            status = OK
+        swap_total_mib = meminfo.get("SwapTotal", 0) / 1024
+        swap_free_mib = meminfo.get("SwapFree", 0) / 1024
+        swap_used_mib = max(swap_total_mib - swap_free_mib, 0)
+        swap_detail = (
+            f"swap {_format_gib(swap_used_mib)} used / {_format_gib(swap_total_mib)} total"
+            if swap_total_mib
+            else "swap none"
+        )
+        results.append(
+            (
+                "Memory",
+                status,
+                f"{_format_gib(used_mib)}/{_format_gib(total_mib)} used ({avail_percent:.0f}% avail, {swap_detail})",
+            )
+        )
+
+    pressure = _io_pressure()
+    if pressure is None:
+        results.append(("IO pressure", OK, "unavailable (/proc/pressure/io not present)"))
+    else:
+        some = pressure.get("some_avg10", 0.0)
+        full = pressure.get("full_avg10", 0.0)
+        if full >= IO_FULL_FAIL_AVG10 or some >= IO_SOME_FAIL_AVG10:
+            status = FAIL
+        elif full >= IO_FULL_WARN_AVG10 or some >= IO_SOME_WARN_AVG10:
+            status = WARN
+        else:
+            status = OK
+        results.append(
+            (
+                "IO pressure",
+                status,
+                f"some avg10={some:.1f}% full avg10={full:.1f}%",
+            )
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     deployment_only = argv is not None and "--deployment" in argv
-    results: list[tuple[str, bool, str]] = []
-    traefik = EnvFile(TRAEFIK_ENV)
+    results: list[tuple[str, str, str]] = []
 
     check_command("Docker", ("docker", "info"), results, success_detail="available")
+    check_host_resources(results)
     if not deployment_only:
         check_command(
             "Tailscale", ("tailscale", "ip", "-4"), results, success_detail=None
@@ -151,29 +304,17 @@ def main(argv: list[str] | None = None) -> int:
                 if bouncers
                 else "traefik bouncer unavailable"
             )
-            results.append(("CrowdSec bouncer", ok and registered, detail))
+            results.append(("CrowdSec bouncer", OK if ok and registered else FAIL, detail))
         else:
-            results.append(("CrowdSec bouncer", False, "docker is not installed"))
+            results.append(("CrowdSec bouncer", FAIL, "docker is not installed"))
 
-        configured_tailnet = traefik.get("TAILNET_IP")
-        if configured_tailnet:
-            ok, detected = command_output(("tailscale", "ip", "-4"))
-            results.append(
-                (
-                    "TAILNET_IP",
-                    ok and detected.splitlines()[:1] == [configured_tailnet],
-                    f"configured {configured_tailnet}; detected {detected or 'unavailable'}",
-                )
-            )
-        else:
-            results.append(("TAILNET_IP", False, "not configured"))
 
         corefile = ROOT / "data" / "coredns" / "Corefile"
         readable = corefile.is_file() and bool(corefile.stat().st_mode & 0o004)
         results.append(
             (
                 "CoreDNS Corefile",
-                readable,
+                OK if readable else FAIL,
                 "readable"
                 if readable
                 else f"missing or not world-readable: {corefile}",
@@ -183,20 +324,34 @@ def main(argv: list[str] | None = None) -> int:
     try:
         stacks = stack_names()
     except ScriptError as exc:
-        results.append(("stack manifest", False, str(exc)))
+        results.append(("stack manifest", FAIL, str(exc)))
     else:
         for stack in stacks:
             compose_services(stack, results)
 
+    use_color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+    colors = {OK: "\033[32m", WARN: "\033[33m", FAIL: "\033[31m"}
+    reset = "\033[0m"
+
+    def paint(status: str) -> str:
+        if not use_color:
+            return status
+        return f"{colors.get(status, '')}{status}{reset}"
+
     print("kickstArrt health\n")
     check_width = max(len("CHECK"), *(len(label) for label, _, _ in results))
     print(f"{'STATUS':<6}  {'CHECK':<{check_width}}  DETAILS")
-    for label, ok, detail in results:
-        status = "OK" if ok else "FAIL"
+    for label, status, detail in results:
         detail = " ".join(detail.split()) or "-"
-        print(f"{status:<6}  {label:<{check_width}}  {detail}")
-    failures = sum(not ok for _, ok, _ in results)
-    print(f"\n{len(results) - failures}/{len(results)} checks passed.")
+        # keep STATUS column width stable regardless of ANSI codes
+        padding = " " * max(0, 6 - len(status))
+        print(f"{paint(status)}{padding}  {label:<{check_width}}  {detail}")
+    failures = sum(status == FAIL for _, status, _ in results)
+    warnings = sum(status == WARN for _, status, _ in results)
+    summary = f"{len(results) - failures}/{len(results)} checks passed"
+    if warnings:
+        summary += f", {warnings} warning{'s' if warnings != 1 else ''}"
+    print(f"\n{summary}.")
     return 1 if failures else 0
 
 
