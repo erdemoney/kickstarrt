@@ -14,7 +14,6 @@ from .common import ROOT, ScriptError, capture
 from .stacks import stack_names
 
 
-
 OK = "OK"
 WARN = "WARN"
 FAIL = "FAIL"
@@ -133,7 +132,6 @@ def check_host_firewall(results: list[tuple[str, str, str]]) -> None:
     )
 
 
-
 def _format_gib(mib: float) -> str:
     return f"{mib / 1024:.1f}Gi"
 
@@ -232,9 +230,15 @@ def check_host_resources(results: list[tuple[str, str, str]]) -> None:
         available_mib = meminfo["MemAvailable"] / 1024
         used_mib = total_mib - available_mib
         avail_percent = _percent(available_mib, total_mib)
-        if available_mib <= MEM_AVAIL_FAIL_MIB or avail_percent <= MEM_AVAIL_FAIL_PERCENT:
+        if (
+            available_mib <= MEM_AVAIL_FAIL_MIB
+            or avail_percent <= MEM_AVAIL_FAIL_PERCENT
+        ):
             status = FAIL
-        elif available_mib <= MEM_AVAIL_WARN_MIB or avail_percent <= MEM_AVAIL_WARN_PERCENT:
+        elif (
+            available_mib <= MEM_AVAIL_WARN_MIB
+            or avail_percent <= MEM_AVAIL_WARN_PERCENT
+        ):
             status = WARN
         else:
             status = OK
@@ -256,7 +260,9 @@ def check_host_resources(results: list[tuple[str, str, str]]) -> None:
 
     pressure = _io_pressure()
     if pressure is None:
-        results.append(("IO pressure", OK, "unavailable (/proc/pressure/io not present)"))
+        results.append(
+            ("IO pressure", OK, "unavailable (/proc/pressure/io not present)")
+        )
     else:
         some = pressure.get("some_avg10", 0.0)
         full = pressure.get("full_avg10", 0.0)
@@ -304,10 +310,11 @@ def main(argv: list[str] | None = None) -> int:
                 if bouncers
                 else "traefik bouncer unavailable"
             )
-            results.append(("CrowdSec bouncer", OK if ok and registered else FAIL, detail))
+            results.append(
+                ("CrowdSec bouncer", OK if ok and registered else FAIL, detail)
+            )
         else:
             results.append(("CrowdSec bouncer", FAIL, "docker is not installed"))
-
 
         corefile = ROOT / "data" / "coredns" / "Corefile"
         readable = corefile.is_file() and bool(corefile.stat().st_mode & 0o004)
