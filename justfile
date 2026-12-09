@@ -264,7 +264,8 @@ dns:
 # in .env.restic - RESTIC_REPOSITORY selects any backend (local, sftp:, s3:, b2:, rclone: ...)
 # and RESTIC_PASSWORD encrypts it; everything in that file is forwarded via docker run
 # --env-file, so backend credentials added there are forwarded too. Scope: the repo working
-# tree - every .env plus data/ (where all app config state lives). Configure .env.restic with `just init`, or copy
+# tree - every .env plus data/ (where all app config state lives); rebuildable caches, logs,
+# and InfiniDysk blobs/segment-cache are excluded. Configure .env.restic with `just init`, or copy
 # .env.restic.example by hand.
 # Initialize the restic repository (idempotent).
 [group('Backups')]
@@ -296,9 +297,9 @@ backup-prune:
 backup-restore SNAPSHOT="latest":
     RESTIC_IMAGE="{{ restic_image }}" exec python3 -m scripts.backup restore "{{ SNAPSHOT }}"
 
-# Install a systemd timer for daily backup + prune.
+# Install a systemd timer for daily backup + prune (02:00 by default).
 [group('Backups')]
-backup-schedule ON_CALENDAR="daily":
+backup-schedule ON_CALENDAR="*-*-* 02:00:00":
     RESTIC_IMAGE="{{ restic_image }}" exec python3 -m scripts.backup schedule "{{ ON_CALENDAR }}"
 
 # Stop and remove the backup timer.
