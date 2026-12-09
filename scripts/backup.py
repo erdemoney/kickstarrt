@@ -17,6 +17,22 @@ ENV_FILE = ROOT / ".env.restic"
 CACHE_VOLUME = "restic-cache:/root/.cache/restic"
 SERVICE_UNIT = "/etc/systemd/system/kickstarrt-restic-backup.service"
 TIMER_UNIT = "/etc/systemd/system/kickstarrt-restic-backup.timer"
+DEFAULT_SCHEDULE = "*-*-* 02:00:00"
+BACKUP_HOST = "kickstarrt"
+# Rebuildable caches/logs/blobs that are large and churn-heavy. Keep DBs, config,
+# stacks/*/.env, and other runtime state needed to recover the working tree.
+# `**` matches any number of path components (restic-specific extension).
+BACKUP_EXCLUDES = [
+    "/repo/data/infinidysk/blobs",
+    "/repo/data/infinidysk/segment-cache",
+    "/repo/data/**/cache",
+    "/repo/data/**/log",
+    "/repo/data/**/logs",
+    "/repo/data/**/transcodes",
+    "/repo/data/**/trickplay",
+    "/repo/data/recyclarr/resources/config-templates/git",
+    "/repo/data/recyclarr/resources/trash-guides/git",
+]
 
 
 def env_value(key: str) -> str:
@@ -98,7 +114,25 @@ def backup_init() -> None:
 def backup() -> None:
     require_config()
     initialize_repository_if_needed()
-    restic("backup", "/repo", repo_mount=str(ROOT), read_only=True)
+    # A run killed during prune can leave an exclusive lock that would block the
+    # next backup forever, because prune only runs after a successful backup.
+    restic("unlock")
+    exclude_args = [
+        arg for pattern in BACKUP_EXCLUDES for arg in ("--exclude", pattern)
+    ]
+    restic(
+        "backup",
+        "--host",
+        BACKUP_HOST,
+        # Parent lookup by path, not host: snapshots written by older runs used
+        # a random container hostname and would otherwise never be a parent.
+        "--group-by",
+        "paths",
+        *exclude_args,
+        "/repo",
+        repo_mount=str(ROOT),
+        read_only=True,
+    )
 
 
 def backup_list() -> None:
@@ -113,12 +147,18 @@ def backup_check() -> None:
 
 def backup_prune() -> None:
     require_config()
+    # Clear locks from an interrupted run (for example a host reboot). Restic
+    # only treats a lock as stale after its threshold, so a live backup is safe.
+    restic("unlock")
     keep_args: list[str] = []
     for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
         match = re.fullmatch(r"RESTIC_KEEP_([A-Z]+)=([0-9]+)", line)
         if match and int(match.group(2)) > 0:
             keep_args.extend([f"--keep-{match.group(1).lower()}", match.group(2)])
-    restic("forget", "--prune", *keep_args)
+    # Group by paths, not host: older snapshots were written under a random
+    # container hostname per run, and grouping by host would keep one snapshot
+    # from every run forever. Grouping by paths lets --keep-daily collapse them.
+    restic("forget", "--prune", "--group-by", "paths", *keep_args)
 
 
 def backup_restore(snapshot: str) -> None:
@@ -173,7 +213,7 @@ def backup_schedule(calendar: str) -> None:
             "no systemd (systemctl not found) - run the backup via cron instead, e.g.:"
         )
         print(
-            f"  0 4 * * * cd '{ROOT}' && $(command -v just || echo 'just') backup && $(command -v just || echo 'just') backup-prune"
+            f"  0 2 * * * cd '{ROOT}' && $(command -v just || echo 'just') backup && $(command -v just || echo 'just') backup-prune"
         )
         print("(or your NAS scheduler; see docs/maintenance.md)")
         raise ScriptError("systemd is unavailable")
@@ -234,8 +274,14 @@ def backup_schedule(calendar: str) -> None:
     write_unit(TIMER_UNIT, timer)
     run(["sudo", "systemctl", "daemon-reload"], "reload systemd")
     run(
-        ["sudo", "systemctl", "enable", "--now", "kickstarrt-restic-backup.timer"],
+        ["sudo", "systemctl", "enable", "kickstarrt-restic-backup.timer"],
         "enable backup timer",
+    )
+    # enable --now is a no-op when the timer is already active, which would
+    # leave an old OnCalendar in effect. Restart so the new schedule is loaded.
+    run(
+        ["sudo", "systemctl", "restart", "kickstarrt-restic-backup.timer"],
+        "restart backup timer",
     )
     print(
         "\ninstalled kickstarrt-restic-backup.{service,timer} - timer enabled and active; each run backs up then prunes."
@@ -287,7 +333,7 @@ def main(argv: list[str]) -> int:
     elif operation == "restore":
         backup_restore(argv[1] if len(argv) > 1 else "latest")
     elif operation == "schedule":
-        backup_schedule(argv[1] if len(argv) > 1 else "daily")
+        backup_schedule(argv[1] if len(argv) > 1 else DEFAULT_SCHEDULE)
     elif operation == "unschedule":
         backup_unschedule()
     else:

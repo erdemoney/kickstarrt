@@ -18,12 +18,25 @@ Local snapshots cover application state. Back up the repository working tree too
 contains secrets and `data/` contains runtime configuration. The `just` recipes run
 [restic](https://restic.net) in a container, with Cloudflare R2 as the documented backend.
 
+The backup deliberately skips large rebuildable data: InfiniDysk's `blobs/` and `segment-cache/`,
+Jellyfin's `cache/`, transcodes, and trickplay images, Recyclarr's cloned trash-guides and
+config-template git trees, and per-app `log/`, `logs/`, and `cache/` directories. Databases,
+settings, `.strm` files, images, and `stacks/*/.env` are still included. This keeps the nightly read
+small and keeps the host's single block volume from being saturated by a full-tree scan.
+
+Restic keeps a stable `--host` value for identification and selects the parent snapshot by path
+(`--group-by paths`), so a run finds the previous snapshot even when an older run used a random
+container hostname. It then only reads files whose size or mtime changed. Prune uses the same
+grouping, so those older snapshots are collapsed by the retention policy instead of accumulating
+forever. Both steps clear stale locks left by an interrupted run (for example a reboot or a killed
+prune) before proceeding.
+
 One-time setup:
 
 ```bash
 just init          # answer yes to the R2 restic step, or configure .env.restic by hand
 just backup        # initialize the repository on first run, then snapshot the repository
-just backup-schedule   # optional daily systemd timer (backup + prune)
+just backup-schedule   # optional daily systemd timer (backup + prune, 02:00 by default)
 ```
 
 ### Cloudflare R2
@@ -61,23 +74,24 @@ the provided recipes do not configure those mounts.
 | `just backup-check` | Verify repository integrity. For a full audit, run `restic check --read-data` manually. |
 | `just backup-prune` | Forget and prune snapshots using `RESTIC_KEEP_*` in `.env.restic`. |
 | `just backup-restore [<id>]` | Preview, then restore into the repository working tree (default: latest). |
-| `just backup-schedule [<cal>]` | Install a systemd timer for backup then prune (default: daily; requires sudo). |
+| `just backup-schedule [<cal>]` | Install a systemd timer for backup then prune (default: 02:00 daily; requires sudo). |
 | `just backup-unschedule` | Remove the installed backup timer. |
 
 The systemd timer captures output in journald and uses `Persistent=true` to catch up a skipped
 backup. Each run prunes only after a successful backup, keeping snapshots within the configured
-`RESTIC_KEEP_*` policy:
+`RESTIC_KEEP_*` policy. The default calendar is `*-*-* 02:00:00`, before the host's 03:00
+maintenance window, so the newest snapshot is the pre-update rollback point:
 
 ```bash
-just backup-schedule                     # daily
-just backup-schedule "*-*-* 04:30:00"    # custom calendar expression
+just backup-schedule                     # daily at 02:00
+just backup-schedule "*-*-* 01:30:00"    # custom calendar expression
 systemctl list-timers kickstarrt-restic-backup.timer
 ```
 
 On a host without systemd, use cron or its scheduler. The equivalent daily cron command is:
 
 ```cron
-0 4 * * * cd /srv/kickstarrt && /usr/local/bin/just backup && /usr/local/bin/just backup-prune
+0 2 * * * cd /srv/kickstarrt && /usr/local/bin/just backup && /usr/local/bin/just backup-prune
 ```
 
 `just backup-restore` dry-runs first and asks before writing. It keeps files absent from the

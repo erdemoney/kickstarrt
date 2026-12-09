@@ -391,7 +391,7 @@ Set up encrypted offsite backups before exposing the service publicly:
 ```bash
 just init              # answer yes to the Cloudflare R2 backup step
 just backup            # initializes the restic repository on first run, then snapshots
-just backup-schedule   # optional daily systemd timer (backup + prune)
+just backup-schedule   # optional daily systemd timer (backup + prune, 02:00 by default)
 ```
 
 See [Backups](maintenance/backups) for R2 credentials, alternate backends, restores, and retention.

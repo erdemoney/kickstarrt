@@ -43,7 +43,9 @@ the same checks plus a full-history secret scan.
 
 The optional systemd timer applies merged Renovate updates during a quiet window. Its default is
 03:00 **host-local time**; the timer runs on the host and follows the VPS time zone
-([Quickstart](quickstart#set-the-boxs-time-zone)).
+([Quickstart](quickstart#set-the-boxs-time-zone)). The separate restic backup timer defaults to
+02:00 so the nightly backup and prune finish before the 03:00 maintenance window and the newest
+snapshot is the pre-update rollback point; see [Backups](maintenance/backups).
 
 ```bash
 just maintenance-schedule
