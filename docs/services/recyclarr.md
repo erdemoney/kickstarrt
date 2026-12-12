@@ -9,9 +9,18 @@ nav_order: 9
 Recyclarr synchronizes the tracked quality profiles into Radarr and Sonarr. The container runs the
 Recyclarr server, which reads `data/recyclarr/configs/radarr.yml` and `sonarr.yml`, creates the
 profiles on the first run, and syncs them daily on its built-in schedule. There is nothing to paste
-into either Arr UI. `just init` generates the server API key (`RECYCLARR_API_KEY`) in
-`stacks/media-server/.env`; the schedule and console log format live in
+into either Arr UI. `just init` generates the server API key in `stacks/media-server/.env`; the
+schedule and console log format live in
 `data/recyclarr/settings.yml`.
+
+## Admin web UI
+
+The WebUI is available without sign-in at `https://recyclarr.<DOMAIN>` through a tailnet-only
+Traefik router. `RECYCLARR_AUTH_DISABLED=true` disables both UI sign-in and API-key enforcement;
+the API key remains configured for CLI compatibility but does not authenticate requests. Traefik
+terminates TLS before forwarding to the container's HTTP port. The service also shares the internal
+Docker network, so containers attached to that network can reach its unauthenticated API directly.
+Do not add a public router for this service.
 
 ## Why these profiles are custom
 
@@ -91,8 +100,8 @@ Local custom formats live under `data/recyclarr/custom-formats/` and are registe
 `data/recyclarr/settings.yml`. The comments in the config files explain the corresponding TRaSH IDs
 and local rules. Recyclarr syncs the naming settings but does not bulk-rename files already in the
 library; use the Arr rename-files action if you want existing files to adopt the new format. The
-shipped `settings.yml` schedules a sync once a day (`server.schedule.cron: "@daily"`, local time from
-the mounted `/etc/localtime`) and keeps `docker logs` readable (`server.logging.format: text`).
+shipped `settings.yml` schedules a sync once a day (`server.schedule.cron: "@daily"`, using the
+configured timezone) and keeps `docker logs` readable (`server.logging.format: text`).
 Config file edits reload automatically; changes to `settings.yml` need a container restart. Force a
 sync after editing:
 

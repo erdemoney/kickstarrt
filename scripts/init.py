@@ -357,6 +357,7 @@ def configure_env(force: bool) -> list[str]:
         "radarr",
         "sonarr",
         "prowlarr",
+        "recyclarr",
         "bazarr",
         "infinidysk",
     ):

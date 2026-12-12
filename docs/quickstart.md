@@ -171,6 +171,9 @@ type `?` for a short explanation, an example, and the relevant documentation ref
   Leave it empty to do it later; setup is in [Cloudflare → API token](cloudflare#api-token-for-certificates).
 - `INFINIDYSK_API_KEY` — the SAB-compatible key shared with the Arr download clients.
 - `INFINIDYSK_ADMIN_API_KEY` — the admin API key `just wire` uses to register Arr instances.
+- `RECYCLARR_API_KEY` — Recyclarr's API key for CLI use. The WebUI/API runs in no-auth mode; the
+  reverse-proxy route is tailnet-only, and other containers on the shared internal network can also
+  reach it.
 - Configure the **Usenet provider** in the InfiniDysk UI after the first start; provider credentials
   are no longer managed by `just init`.
 - Optionally sets up **restic backups to Cloudflare R2** — answer `y` to be prompted, or skip
