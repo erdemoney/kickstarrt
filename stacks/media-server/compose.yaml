@@ -248,6 +248,7 @@ services:
     image: ghcr.io/infinidysk/infinidysk-next:v2.1.0
     container_name: infinidysk
     <<: *puid-init
+    user: "${ENV_PUID:-1000}:${ENV_PGID:-1000}"
     environment:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
