@@ -20,23 +20,23 @@ InfiniDysk talks plain NNTP to your provider — there is no API key, no plug-in
 provider-specific integration to configure. What matters is the connection detail your provider
 hands you, and the plan limits behind it:
 
-- **Connection allowance** — the concurrent connections your account may hold. `just init` asks for
-  it, and it is a ceiling, not a target: set the number from your plan, because exceeding it gets
-  the connection throttled or blocked. It governs concurrency only, not how much you transfer.
+- **Connection allowance** — the concurrent connections your account may hold. Set the number from
+  your plan in InfiniDysk's provider settings; it is a ceiling, not a target, because exceeding it
+  gets the connection throttled or blocked. It governs concurrency only, not how much you transfer.
 - **Transfer allowance** — how much you may pull per day or month, if the plan meters it. This
-  stack stores no media, so transfer tracks **watch time, not library size**: every play and every
-  seek re-fetches from the provider, at roughly 5–15 GB per two-hour 1080p WEB watch and 50–90 GB
-  per two-hour 4K remux watch ([InfiniDysk](services/infinidysk#provider-data-usage)). Prefer a
-  plan with generous transfer or no cap at all; an uncapped plan removes this from the decision
-  entirely.
+  stack stores no full media, so transfer tracks **watch time, not library size**. InfiniDysk's
+  bounded segment cache can reduce repeat traffic; ballpark consumption is 5–15 GB per two-hour
+  1080p WEB watch and 50–90 GB per two-hour 4K remux watch
+  ([InfiniDysk](services/infinidysk#provider-data-usage)). Prefer a plan with generous transfer or
+  no cap at all; an uncapped plan removes this from the decision entirely.
 - **TLS** — use the encrypted port your provider documents (`563` is the common one). Turning
   TLS off sends your credentials in cleartext.
 - **Retention and article availability** — how long releases stay in the news spool, and whether
   your plan covers the articles a given release needs. This is the single most common reason a
   grab fails even though the indexer found it.
 
-Look for a provider that publishes an explicit connection allowance and a retention period; both
-show up directly in the `just init` prompts.
+Look for a provider that publishes an explicit connection allowance and a retention period; enter
+those settings in the InfiniDysk UI under Settings → Providers.
 
 ## Usenet indexer
 
