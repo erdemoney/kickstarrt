@@ -245,12 +245,21 @@ services:
       start_period: 30s
 
   infinidysk:
-    image: ghcr.io/infinidysk/infinidysk:v1.7.3
+    image: ghcr.io/infinidysk/infinidysk-next:v2.1.0
     container_name: infinidysk
     <<: *puid-init
     environment:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
+      TZ: America/Los_Angeles
+      # Stage 1 stays on STRM/WebDAV. Enable FUSE in the follow-up migration.
+      INFINIDYSK__MOUNT__FUSE: "false"
+      # Preserve the former full import/health checks and 1 GiB segment-cache budget.
+      INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
+      INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
+      INFINIDYSK__PERFORMANCE__DISK_CACHE_ENABLED: "true"
+      INFINIDYSK__PERFORMANCE__DISK_CACHE_GB: "1"
+      # The NZBDAV_CONFIG__ values below are consumed during the first 2.x import.
       FRONTEND_BACKEND_API_KEY: ${INFINIDYSK_API_KEY:-}
       SECURE_COOKIES: "true"
       TRUST_PROXY: "1"
@@ -269,7 +278,7 @@ services:
         ${INFINIDYSK_ARR_INSTANCES:-}
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ../../data/infinidysk:/config
+      - ../../data/infinidysk-2.0:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
     labels:
@@ -278,12 +287,6 @@ services:
       - "traefik.http.routers.infinidysk.rule=Host(`${SUB_DOMAIN_INFINIDYSK}.${DOMAIN}`)"
       - "traefik.http.routers.infinidysk.tls=true"
       - "traefik.http.services.infinidysk.loadbalancer.server.port=3000"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsSL http://localhost:3000/healthz > /dev/null || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 60s
 
 networks:
   default:
