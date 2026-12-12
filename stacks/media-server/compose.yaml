@@ -254,6 +254,11 @@ services:
       TZ: America/Los_Angeles
       # Stage 1 stays on STRM/WebDAV. Enable FUSE in the follow-up migration.
       INFINIDYSK__MOUNT__FUSE: "false"
+      # Preserve the former full import/health checks and 1 GiB segment-cache budget.
+      INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
+      INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
+      INFINIDYSK__PERFORMANCE__DISK_CACHE_ENABLED: "true"
+      INFINIDYSK__PERFORMANCE__DISK_CACHE_GB: "1"
       # The NZBDAV_CONFIG__ values below are consumed during the first 2.x import.
       FRONTEND_BACKEND_API_KEY: ${INFINIDYSK_API_KEY:-}
       SECURE_COOKIES: "true"

@@ -33,7 +33,9 @@ import, 2.x settings live in its database.
 | Repair | enabled | background health checks over the library |
 | Usenet provider | configured NNTP account | imported from the 1.x provider configuration |
 | Arr instances | Radarr + Sonarr, with API keys and queue rules | imported from the 1.x Arr configuration |
-| Article existence check | `tv,movies` + `full` | verify a release is complete *before* an Arr is told it downloaded |
+| `health.import_check_percent` | `100` | retain full article checks before imports |
+| `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
+| Disk cache | enabled, `1` GiB maximum | retain the old segment-cache budget with an empty 2.x cache |
 | `mount.fuse` | `false` | keep Stage 1 on STRM/WebDAV without FUSE privileges |
 
 ### Stage 1 upgrade procedure
