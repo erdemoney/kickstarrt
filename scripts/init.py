@@ -253,13 +253,11 @@ def configure_recyclarr(media: EnvFile, changes: list[str]) -> None:
 def configure_timezone(traefik: EnvFile, media: EnvFile, changes: list[str]) -> None:
     """Keep both stacks on one timezone, defaulted from the host."""
     configured = {
-        value
-        for value in (traefik.get("ENV_TIMEZONE"), media.get("ENV_TIMEZONE"))
-        if value
+        value for value in (traefik.get("TIMEZONE"), media.get("TIMEZONE")) if value
     }
     if len(configured) > 1:
         raise ScriptError(
-            "ENV_TIMEZONE differs between stacks/traefik/.env and "
+            "TIMEZONE differs between stacks/traefik/.env and "
             "stacks/media-server/.env; make them match before running just init"
         )
 
@@ -275,13 +273,13 @@ def configure_timezone(traefik: EnvFile, media: EnvFile, changes: list[str]) -> 
     if not timezone:
         timezone = prompt(TIMEZONE_PROMPT, default=detected, validator=valid_timezone)
     elif timezone != detected:
-        print(f"Detected host timezone {detected}, but ENV_TIMEZONE is {timezone}.")
-        if confirm("Update ENV_TIMEZONE to the detected timezone?", True):
+        print(f"Detected host timezone {detected}, but TIMEZONE is {timezone}.")
+        if confirm("Update TIMEZONE to the detected timezone?", True):
             timezone = detected
 
     for env in (traefik, media):
-        if env.set("ENV_TIMEZONE", timezone):
-            changes.append("ENV_TIMEZONE")
+        if env.set("TIMEZONE", timezone):
+            changes.append("TIMEZONE")
 
 
 def detected_ids() -> tuple[str, str]:

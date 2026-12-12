@@ -26,7 +26,7 @@ for seven days after the 2.x library rewrite. The provider is now configured in 
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| `TZ` | `ENV_TIMEZONE` from `just init` | maintenance schedule and file dates; defaults to UTC if unset |
+| `TZ` | `TIMEZONE` from `just init` | maintenance schedule and file dates; defaults to UTC if unset |
 | `sab.categories` | `["tv","movies"]` | matches Sonarr and Radarr |
 | `sab.api_key` | private `.env` key | shared with the Arr download clients |
 | `imports.strategy` | `strm` | keep Jellyfin HTTP playback |

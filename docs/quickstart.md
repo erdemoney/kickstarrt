@@ -157,7 +157,7 @@ type `?` for a short explanation, an example, and the relevant documentation ref
 
 - `TAILNET_IP` is auto-filled from `tailscale ip -4`; if the configured address later differs,
   init detects the drift and asks before updating it. Update the Tailscale DNS nameserver too.
-- `ENV_TIMEZONE` is prompted with the timezone resolved from host `/etc/localtime` as its default.
+- `TIMEZONE` is prompted with the timezone resolved from host `/etc/localtime` as its default.
   It is passed as `TZ` across the containers; localtime mounts remain for software that reads the
   system timezone file. If the host timezone later changes, init detects the drift and offers to
   update both stack `.env`s.

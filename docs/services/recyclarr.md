@@ -101,7 +101,7 @@ Local custom formats live under `data/recyclarr/custom-formats/` and are registe
 and local rules. Recyclarr syncs the naming settings but does not bulk-rename files already in the
 library; use the Arr rename-files action if you want existing files to adopt the new format. The
 shipped `settings.yml` schedules a sync once a day (`server.schedule.cron: "@daily"`, using
-`ENV_TIMEZONE`) and keeps `docker logs` readable (`server.logging.format: text`).
+`TIMEZONE`) and keeps `docker logs` readable (`server.logging.format: text`).
 Config file edits reload automatically; changes to `settings.yml` need a container restart. Force a
 sync after editing:
 

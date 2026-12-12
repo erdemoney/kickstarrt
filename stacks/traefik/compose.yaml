@@ -5,7 +5,7 @@ x-base: &base
   pids_limit: 512
 
 x-timezone: &timezone
-  TZ: ${ENV_TIMEZONE:?run just init first}
+  TZ: ${TIMEZONE:?run just init first}
 
 services:
   traefik:
