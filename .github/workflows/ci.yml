@@ -32,6 +32,7 @@ jobs:
           # Mirrors `just validate`: no .env is written, required interpolation
           # variables come from the environment (which outranks .env).
           export DOMAIN=example.test
+          export TIMEZONE=Etc/UTC
           export TAILNET_IP=127.0.0.1
           export PUBLIC_BIND=127.0.0.1
           export SUB_DOMAIN_RECYCLARR=recyclarr

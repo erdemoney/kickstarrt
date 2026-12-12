@@ -4,6 +4,9 @@ x-base: &base
     - no-new-privileges:true
   pids_limit: 512
 
+x-timezone: &timezone
+  TZ: ${TIMEZONE:?run just init first}
+
 services:
   traefik:
     image: traefik:v3.8.2
@@ -17,6 +20,7 @@ services:
       # Needed to bind ports 80 and 443.
       - NET_BIND_SERVICE
     environment:
+      <<: *timezone
       CF_DNS_API_TOKEN: ${CLOUDFLARE_DNS_TOKEN}
       TRAEFIK_DASHBOARD_CREDENTIALS: ${TRAEFIK_DASHBOARD_CREDENTIALS}
     # dynamic.yml reads the CrowdSec key from .env.
@@ -32,7 +36,6 @@ services:
       - "${TAILNET_IP}:80:80"
       - "${TAILNET_IP}:443:443"
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ../../data/traefik/traefik.yml:/traefik.yml:ro
       - ../../data/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
@@ -71,11 +74,11 @@ services:
       - CHOWN
       - DAC_OVERRIDE
     environment:
+      <<: *timezone
       COLLECTIONS: "crowdsecurity/traefik crowdsecurity/http-cve"
       GID: "0"
       BOUNCER_KEY_TRAEFIK: ${CROWDSEC_BOUNCER_API_KEY}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/crowdsec/config:/etc/crowdsec
       - ../../data/crowdsec/data:/var/lib/crowdsec/data
       - ../../data/traefik/logs:/logs:ro
@@ -101,6 +104,7 @@ services:
     cap_add:
       - NET_BIND_SERVICE
     environment:
+      <<: *timezone
       DOMAIN: ${DOMAIN:?set DOMAIN in the stack .env}
       TAILNET_IP: ${TAILNET_IP:?set TAILNET_IP in the stack .env}
     # Docker-published DNS bypasses UFW INPUT; UFW mode requires ufw-docker.
@@ -109,7 +113,6 @@ services:
       - ${TAILNET_IP:?set TAILNET_IP in the stack .env}:53:53/tcp
     command: ["-conf", "/Corefile"]
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/coredns/Corefile:/Corefile:ro
     networks:
       - internal

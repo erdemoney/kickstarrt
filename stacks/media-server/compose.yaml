@@ -4,6 +4,9 @@ x-base: &base
     - no-new-privileges:true
   pids_limit: 512
 
+x-timezone: &timezone
+  TZ: ${TIMEZONE:?run just init first}
+
 x-lsio-init: &lsio-init
   <<: *base
   cap_drop:
@@ -34,10 +37,10 @@ services:
     container_name: jellyfin
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/jellyfin/config:/config
       - ../../data/usenet:/mnt/usenet
     tmpfs:
@@ -63,9 +66,9 @@ services:
     init: true
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
     environment:
+      <<: *timezone
       LOG_LEVEL: info
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/seerr/config:/app/config
     stop_grace_period: 30s
     labels:
@@ -86,8 +89,9 @@ services:
     container_name: maintainerr
     <<: *unprivileged
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
+    environment:
+      <<: *timezone
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/maintainerr:/opt/data
     stop_grace_period: 30s
     labels:
@@ -103,10 +107,10 @@ services:
     container_name: radarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/radarr:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
@@ -132,10 +136,10 @@ services:
     container_name: sonarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/sonarr:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
@@ -161,10 +165,10 @@ services:
     container_name: prowlarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/prowlarr:/config
     stop_grace_period: 30s
     labels:
@@ -195,11 +199,10 @@ services:
       sonarr:
         condition: service_healthy
     environment:
-      TZ: America/Los_Angeles
+      <<: *timezone
       RECYCLARR_API_KEY: ${RECYCLARR_API_KEY:?set RECYCLARR_API_KEY in stacks/media-server/.env}
       RECYCLARR_AUTH_DISABLED: "true"
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/recyclarr:/config
     read_only: true
     tmpfs:
@@ -216,10 +219,10 @@ services:
     container_name: bazarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/bazarr/config:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
@@ -246,9 +249,9 @@ services:
     <<: *puid-init
     user: "${ENV_PUID:-1000}:${ENV_PGID:-1000}"
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
-      TZ: America/Los_Angeles
       # Keep FUSE off while imports use STRM links.
       INFINIDYSK__MOUNT__FUSE: "false"
       # Keep full health checks and cap the disk cache at 1 GiB.
@@ -264,7 +267,6 @@ services:
       INFINIDYSK__IMPORTS__STRM_DIR: "/mnt/usenet/completed-downloads"
       INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/usenet/library"}]'
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/infinidysk:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
