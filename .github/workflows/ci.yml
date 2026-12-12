@@ -36,8 +36,6 @@ jobs:
           export PUBLIC_BIND=127.0.0.1
           export SUB_DOMAIN_RECYCLARR=recyclarr
           export RECYCLARR_API_KEY=example
-          export RECYCLARR_AUTH_USERNAME=admin
-          export RECYCLARR_AUTH_PASSWORD=example-password
           export INFINIDYSK_ADMIN_API_KEY=example
           export INFINIDYSK_API_KEY=example
           stacks="$(python3 -m scripts.stacks)"

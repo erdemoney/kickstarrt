@@ -197,8 +197,7 @@ services:
     environment:
       TZ: America/Los_Angeles
       RECYCLARR_API_KEY: ${RECYCLARR_API_KEY:?set RECYCLARR_API_KEY in stacks/media-server/.env}
-      RECYCLARR_AUTH_USERNAME: ${RECYCLARR_AUTH_USERNAME:?run just init first}
-      RECYCLARR_AUTH_PASSWORD: ${RECYCLARR_AUTH_PASSWORD:?run just init first}
+      RECYCLARR_AUTH_DISABLED: "true"
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/recyclarr:/config

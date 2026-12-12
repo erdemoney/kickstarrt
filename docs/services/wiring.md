@@ -59,7 +59,7 @@ Public hostnames are for browsers.
 | Radarr | `http://radarr:7878` | 7878 | Settings → General → API Key |
 | Sonarr | `http://sonarr:8989` | 8989 | Settings → General → API Key |
 | Prowlarr | `http://prowlarr:9696` | 9696 | Settings → General → API Key |
-| Recyclarr | `http://recyclarr:7982` | 7982 | API: `RECYCLARR_API_KEY`; WebUI: `RECYCLARR_AUTH_USERNAME` / `RECYCLARR_AUTH_PASSWORD` in `stacks/media-server/.env` |
+| Recyclarr | `http://recyclarr:7982` | 7982 | `RECYCLARR_API_KEY` in `.env` for CLI compatibility; server auth is disabled, so the API is reachable by containers on `internal` and via the tailnet-only UI route |
 | Bazarr | `http://bazarr:6767` | 6767 | Outbound only |
 | InfiniDysk SAB API | `http://infinidysk:3000` | 3000 | `INFINIDYSK_API_KEY` in `stacks/media-server/.env`; used by Arr download clients |
 | InfiniDysk admin API | `http://infinidysk:3000` | 3000 | `INFINIDYSK_ADMIN_API_KEY` in `stacks/media-server/.env`; `just wire` uses it to reconcile Arr instances through V2 |
