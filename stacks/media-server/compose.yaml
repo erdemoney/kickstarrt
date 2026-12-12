@@ -41,7 +41,6 @@ services:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/jellyfin/config:/config
       - ../../data/usenet:/mnt/usenet
     tmpfs:
@@ -70,7 +69,6 @@ services:
       <<: *timezone
       LOG_LEVEL: info
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/seerr/config:/app/config
     stop_grace_period: 30s
     labels:
@@ -94,7 +92,6 @@ services:
     environment:
       <<: *timezone
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/maintainerr:/opt/data
     stop_grace_period: 30s
     labels:
@@ -114,7 +111,6 @@ services:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/radarr:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
@@ -144,7 +140,6 @@ services:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/sonarr:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
@@ -174,7 +169,6 @@ services:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/prowlarr:/config
     stop_grace_period: 30s
     labels:
@@ -209,7 +203,6 @@ services:
       RECYCLARR_API_KEY: ${RECYCLARR_API_KEY:?set RECYCLARR_API_KEY in stacks/media-server/.env}
       RECYCLARR_AUTH_DISABLED: "true"
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/recyclarr:/config
     read_only: true
     tmpfs:
@@ -230,7 +223,6 @@ services:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/bazarr/config:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
@@ -275,7 +267,6 @@ services:
       INFINIDYSK__IMPORTS__STRM_DIR: "/mnt/usenet/completed-downloads"
       INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/usenet/library"}]'
     volumes:
-      - /etc/localtime:/etc/localtime:ro
       - ../../data/infinidysk:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
