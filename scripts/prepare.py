@@ -122,11 +122,12 @@ def main() -> int:
         media = EnvFile(MEDIA_ENV)
         traefik = EnvFile(TRAEFIK_ENV)
         config_dir = ROOT / "data"
+        media_data_dir = config_dir / "usenet"
         puid, pgid = configured_ids(media)
 
         media_paths = owned_paths(
             [
-                Path("/mnt/usenet") / name
+                media_data_dir / name
                 for name in (
                     "",
                     "library",

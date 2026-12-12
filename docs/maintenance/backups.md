@@ -6,23 +6,23 @@ nav_order: 1
 
 # Backups
 
-This is a streaming stack: the host holds configuration and application state, not media. The
-repo's `data/` directory contains Traefik configuration and application state, including the
-*arr databases, InfiniDysk's SQLite database, and Maintainerr's rules and settings. The media itself
-remains on the Usenet provider;
-the library can be rebuilt by searching and importing it again.
+This is a streaming stack: the host holds configuration, application state, and small library
+pointers, not the media itself. The repo's `data/` directory contains Traefik configuration,
+application state, and `data/usenet` (the `.strm` library files, subtitles, and completed-download
+staging tree). The actual media remains on the Usenet provider.
 
 ## Offsite restic backups
 
-Local snapshots cover application state. Back up the repository working tree too: `stacks/*/.env`
-contains secrets and `data/` contains runtime configuration. The `just` recipes run
+Back up the repository working tree: `stacks/*/.env` contains secrets and `data/` contains runtime
+configuration, application databases, and the library pointers. The `just` recipes run
 [restic](https://restic.net) in a container, with Cloudflare R2 as the documented backend.
 
 The backup deliberately skips large rebuildable data: InfiniDysk's `blobs/` and `segment-cache/`,
 Jellyfin's `cache/`, transcodes, and trickplay images, Recyclarr's cloned trash-guides and
 config-template git trees, and per-app `log/`, `logs/`, and `cache/` directories. Databases,
-settings, `.strm` files, images, and `stacks/*/.env` are still included. This keeps the nightly read
-small and keeps the host's single block volume from being saturated by a full-tree scan.
+settings, the library pointers under `data/usenet`, images, and `stacks/*/.env` are still included.
+This keeps the nightly read small and keeps the host's single block volume from being saturated by
+a full-tree scan.
 
 Restic keeps a stable `--host` value for identification and selects the parent snapshot by path
 (`--group-by paths`), so a run finds the previous snapshot even when an older run used a random
@@ -96,8 +96,8 @@ On a host without systemd, use cron or its scheduler. The equivalent daily cron 
 
 `just backup-restore` dry-runs first and asks before writing. It keeps files absent from the
 snapshot, overwrites restored files in place, and restores the repository working tree including
-`data/` and `.env` files. `.env.restic` survives restores. Periodically test a restore into a scratch
-clone.
+`data/` (and therefore the library pointers) and `.env` files. `.env.restic` survives restores.
+Periodically test a restore into a scratch clone.
 
 > **Protect the working tree and password.** Do not run `git clean` on the server: ignored files
 > include the `data/` state. Keep `RESTIC_PASSWORD` safe separately; without it the repository

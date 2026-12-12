@@ -39,7 +39,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/jellyfin/config:/config
-      - /mnt/usenet:/mnt/usenet
+      - ../../data/usenet:/mnt/usenet
     tmpfs:
       - "/transcode:size=4g,uid=${ENV_PUID:-1000},gid=${ENV_PGID:-1000},mode=0750"
     stop_grace_period: 30s
@@ -114,7 +114,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/radarr:/config
-      - /mnt/usenet:/mnt/usenet
+      - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
@@ -143,7 +143,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/sonarr:/config
-      - /mnt/usenet:/mnt/usenet
+      - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
@@ -225,7 +225,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/bazarr/config:/config
-      - /mnt/usenet:/mnt/usenet
+      - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
@@ -270,7 +270,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/infinidysk:/config
-      - /mnt/usenet:/mnt/usenet
+      - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
