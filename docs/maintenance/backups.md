@@ -17,7 +17,8 @@ Back up the repository working tree: `stacks/*/.env` contains secrets and `data/
 configuration, application databases, and the library pointers. The `just` recipes run
 [restic](https://restic.net) in a container, with Cloudflare R2 as the documented backend.
 
-The backup deliberately skips large rebuildable data: InfiniDysk's `blobs/` and `segment-cache/`,
+The backup deliberately skips large rebuildable data: InfiniDysk's `blobs/` and `segment-cache/`
+directories (including the preserved 1.x files in `data/infinidysk-2.0` during the upgrade),
 Jellyfin's `cache/`, transcodes, and trickplay images, Recyclarr's cloned trash-guides and
 config-template git trees, and per-app `log/`, `logs/`, and `cache/` directories. Databases,
 settings, the library pointers under `data/usenet`, images, and `stacks/*/.env` are still included.

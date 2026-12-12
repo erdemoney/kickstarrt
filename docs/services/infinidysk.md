@@ -7,42 +7,52 @@ nav_order: 3
 # InfiniDysk (Usenet streaming gateway)
 
 InfiniDysk is the download and streaming layer: Sonarr and Radarr hand it releases over a
-SABnzbd-compatible API, it fetches the article payloads from your Usenet provider, and it hands
-the library back as **`.strm` links** — one small text file per episode or movie, holding a URL.
-Jellyfin reads those links and streams and seeks the real bytes from your Usenet account, so while
-the segment cache is off the media itself never lands on the VPS
-([Provider data usage](#provider-data-usage)).
+SABnzbd-compatible API, and it fetches article payloads from the Usenet provider. Stage 1 upgrades
+the app to **2.1.0** while retaining Jellyfin's **`.strm`-over-HTTP** playback. The media itself
+does not land on the VPS ([Provider data usage](#provider-data-usage)).
 
-It runs from the media-server stack with the plumbing already in the compose
-(`data/infinidysk` → `/config`, `data/usenet` → `/mnt/usenet`) — nothing to add, and no FUSE, no
-rclone sidecar, no host port. It keeps the stack-wide `no-new-privileges` hardening because it
-needs no privileges to serve files.
+The original 1.x config remains at `data/infinidysk`; the imported 2.x config lives at
+`data/infinidysk-2.0` and is mounted at `/config`. The library stays at `data/usenet`, mounted at
+`/mnt/usenet`. Stage 1 deliberately disables built-in FUSE; it adds no mount privileges and keeps
+the stack's `no-new-privileges` hardening. Stage 2 will enable FUSE and convert the library.
 
-## First run: one step
+The 1.x admin login and saved settings are imported. Existing 1.x STRM links are accepted during
+the upgrade and for a seven-day grace period afterward; complete the Stage 2 conversion within that
+window. The `NZBDAV_CONFIG__...` variables remain in Compose for the first 2.x start only; after
+import, 2.x settings live in its database.
 
-`just init` seeds the settings; the **admin account is the one thing env config cannot set**.
-Visit `https://infinidysk.<DOMAIN>` once, over the tailnet
-([Quickstart §9](../quickstart#9-set-up-the-apps)), and create a username and password.
+## Imported Stage 1 settings
 
-The guided Setup Guide that appears after that first login is optional — every setting it walks
-through is already pinned here. Settings whose value comes from Compose are shown **read-only
-with a lock badge** naming the variable that owns them; change the variable (or the `.env` behind
-it) and restart the container rather than trying to save them in the UI.
-
-## What the stack configures, and why
-
-| Setting (env variable) | Value | Why |
+| 1.x setting | Value | Stage 1 behavior |
 | --- | --- | --- |
-| `api.categories` | `tv,movies` | matches the categories `just wire` sets on the Arr download clients |
-| `api.import-strategy` | `strm` | Jellyfin playback, no FUSE mount, no symlinks |
-| `api.completed-downloads-dir` | `/mnt/usenet/completed-downloads` | where finished releases are staged before import |
-| `general.base-url` | `http://infinidysk:3000` | the absolute URL written into each `.strm` file |
-| `media.library-dir` | `/mnt/usenet/library` | the library tree health checks walk |
-| `repair.enable` | `true` | background health checks over the library |
-| `usenet.providers` | your NNTP account | written by `just init` |
-| `arr.instances` | Radarr + Sonarr, with API keys and queue rules | written by `just wire` |
-| `api.ensure-article-existence-categories` + `api.article-existence-check-mode` | `tv,movies` + `full` | verify a release is complete *before* the Arr is told it downloaded |
-| `api.key` | mirrors `.env`'s `INFINIDYSK_API_KEY` | Compose also supplies the key as `FRONTEND_BACKEND_API_KEY`; one key for frontend↔backend auth and for the Arr download clients |
+| API categories | `tv,movies` | matches the categories already set in Sonarr and Radarr |
+| Import strategy | `strm` | preserve Jellyfin HTTP playback during Stage 1 |
+| Completed downloads directory | `/mnt/usenet/completed-downloads` | where finished releases are staged before import |
+| Base URL | `http://infinidysk:3000` | address written into each `.strm` file |
+| Library directory | `/mnt/usenet/library` | library tree health checks walk |
+| Repair | enabled | background health checks over the library |
+| Usenet provider | configured NNTP account | imported from the 1.x provider configuration |
+| Arr instances | Radarr + Sonarr, with API keys and queue rules | imported from the 1.x Arr configuration |
+| Article existence check | `tv,movies` + `full` | verify a release is complete *before* an Arr is told it downloaded |
+| `mount.fuse` | `false` | keep Stage 1 on STRM/WebDAV without FUSE privileges |
+
+### Stage 1 upgrade procedure
+
+Take a Restic snapshot, stop the 1.x stack, then copy its config while InfiniDysk is stopped. The
+1.x database and blobs stay untouched at `data/infinidysk`; the segment cache is rebuildable and
+excluded from this copy to conserve disk space:
+
+```bash
+mkdir -p data/infinidysk-2.0
+tar -C data/infinidysk --exclude=./segment-cache -cf - . \
+  | tar -C data/infinidysk-2.0 -xpf -
+docker compose -f stacks/media-server/compose.yaml run --rm --no-deps infinidysk import-report
+```
+
+Review the report before starting 2.x. It must include the provider, both Arr instances, the
+existing API key, library paths, and STRM strategy. The Stage 1 Compose config uses the imported
+copy and disables FUSE. Do not start 1.x and 2.x together; verify the 2.x health check, Arr tests,
+and existing STRM playback before continuing.
 
 The article-existence check is the one setting worth understanding. With it on, InfiniDysk
 statistics every article of a release before reporting success, so a truncated or partially
@@ -82,11 +92,10 @@ requirements without path mapping or host-published ports.
 
 ## The \*arr side
 
-The download clients themselves are in Sonarr/Radarr; `just wire` creates one named
-`InfiniDysk (Usenet)` pointing at `infinidysk:3000`. Its API key is the generated
-`INFINIDYSK_API_KEY` from the private `.env` — there is nothing to copy out of the UI. That
-is the one credential the Arr download-client form and InfiniDysk must agree on, so if you ever
-change it, update the `.env` and re-run `just wire`.
+The download clients themselves are in Sonarr/Radarr; they continue to use
+`InfiniDysk (Usenet)` at `infinidysk:3000` with the existing SAB API key. The 2.x upgrade imports
+the current provider and Arr settings from 1.x. After the import, those settings live in the 2.x
+database; the 1.x `NZBDAV_CONFIG__...` variables are only migration inputs.
 
 Enable **automatic redownload of failed downloads** in each Arr's download-client settings: when
 InfiniDysk rejects a release, that failure is the signal the Arr uses to search for a better one.

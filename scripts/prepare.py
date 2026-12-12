@@ -155,6 +155,7 @@ def main() -> int:
             "recyclarr",
             "bazarr/config",
             "infinidysk",
+            "infinidysk-2.0",
             "hunt",
             "crowdsec/config",
             "crowdsec/data",
