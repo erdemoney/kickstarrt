@@ -185,6 +185,12 @@ def configure_recyclarr(media: EnvFile, changes: list[str]) -> None:
     if not media.get("RECYCLARR_API_KEY"):
         media.set("RECYCLARR_API_KEY", secrets.token_hex(32))
         changes.append("Recyclarr API key")
+    if not media.get("RECYCLARR_AUTH_USERNAME"):
+        media.set("RECYCLARR_AUTH_USERNAME", "admin")
+        changes.append("Recyclarr WebUI username")
+    if not media.get("RECYCLARR_AUTH_PASSWORD"):
+        media.set("RECYCLARR_AUTH_PASSWORD", secrets.token_urlsafe(32))
+        changes.append("Recyclarr WebUI password")
 
 
 def detected_ids() -> tuple[str, str]:
@@ -357,6 +363,7 @@ def configure_env(force: bool) -> list[str]:
         "radarr",
         "sonarr",
         "prowlarr",
+        "recyclarr",
         "bazarr",
         "infinidysk",
     ):

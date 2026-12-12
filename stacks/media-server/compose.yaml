@@ -195,13 +195,22 @@ services:
       sonarr:
         condition: service_healthy
     environment:
+      TZ: America/Los_Angeles
       RECYCLARR_API_KEY: ${RECYCLARR_API_KEY:?set RECYCLARR_API_KEY in stacks/media-server/.env}
+      RECYCLARR_AUTH_USERNAME: ${RECYCLARR_AUTH_USERNAME:?run just init first}
+      RECYCLARR_AUTH_PASSWORD: ${RECYCLARR_AUTH_PASSWORD:?run just init first}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/recyclarr:/config
     read_only: true
     tmpfs:
       - /tmp
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.recyclarr.entrypoints=https-tailnet"
+      - "traefik.http.routers.recyclarr.rule=Host(`${SUB_DOMAIN_RECYCLARR}.${DOMAIN}`)"
+      - "traefik.http.routers.recyclarr.tls=true"
+      - "traefik.http.services.recyclarr.loadbalancer.server.port=7982"
 
   bazarr:
     image: lscr.io/linuxserver/bazarr:1.6.2
