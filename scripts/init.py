@@ -13,7 +13,9 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import (
     EnvFile,
@@ -94,6 +96,61 @@ def valid_ip(value: str, label: str) -> str:
         raise ScriptError(f"invalid {label}: {value!r}") from exc
 
 
+def valid_timezone(value: str) -> str:
+    value = value.strip()
+    try:
+        ZoneInfo(value)
+    except (ValueError, ZoneInfoNotFoundError) as exc:
+        raise ScriptError(f"invalid IANA timezone: {value!r}") from exc
+    return value
+
+
+def detect_timezone() -> str:
+    """Resolve the host timezone, preferring the target of /etc/localtime."""
+    localtime = Path("/etc/localtime")
+    try:
+        target = localtime.resolve(strict=True).as_posix()
+    except OSError:
+        target = ""
+    marker = "/zoneinfo/"
+    if marker in target:
+        value = target.split(marker, 1)[1]
+        for prefix in ("posix/", "right/"):
+            if value.startswith(prefix):
+                value = value.removeprefix(prefix)
+        try:
+            return valid_timezone(value)
+        except ScriptError:
+            pass
+
+    try:
+        value = Path("/etc/timezone").read_text(encoding="utf-8").strip()
+    except OSError:
+        value = ""
+    if value:
+        try:
+            return valid_timezone(value)
+        except ScriptError:
+            pass
+
+    try:
+        result = subprocess.run(
+            ["timedatectl", "show", "--property=Timezone", "--value"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=3,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        result = None
+    if result and result.returncode == 0 and result.stdout.strip():
+        try:
+            return valid_timezone(result.stdout.strip())
+        except ScriptError:
+            pass
+    return "Etc/UTC"
+
+
 DOMAIN_PROMPT = Prompt(
     "Domain",
     "The base domain used for every service hostname and TLS certificate.",
@@ -111,6 +168,12 @@ PUBLIC_BIND_PROMPT = Prompt(
     "The local VPS address that the provider maps to the Internet. On Oracle this may be the private VCN address.",
     "203.0.113.10 or 10.0.0.5",
     "docs/services/traefik.md#public-access",
+)
+TIMEZONE_PROMPT = Prompt(
+    "Timezone",
+    "The IANA timezone used by scheduled jobs, file dates, and local timestamps. Defaults to the host timezone.",
+    "America/Los_Angeles",
+    "docs/quickstart.md#5-configure-the-stack",
 )
 DASHBOARD_USER_PROMPT = Prompt(
     "Dashboard username",
@@ -185,6 +248,40 @@ def configure_recyclarr(media: EnvFile, changes: list[str]) -> None:
     if not media.get("RECYCLARR_API_KEY"):
         media.set("RECYCLARR_API_KEY", secrets.token_hex(32))
         changes.append("Recyclarr API key")
+
+
+def configure_timezone(traefik: EnvFile, media: EnvFile, changes: list[str]) -> None:
+    """Keep both stacks on one timezone, defaulted from the host."""
+    configured = {
+        value
+        for value in (traefik.get("ENV_TIMEZONE"), media.get("ENV_TIMEZONE"))
+        if value
+    }
+    if len(configured) > 1:
+        raise ScriptError(
+            "ENV_TIMEZONE differs between stacks/traefik/.env and "
+            "stacks/media-server/.env; make them match before running just init"
+        )
+
+    detected = detect_timezone()
+    timezone = next(iter(configured), "")
+    if timezone:
+        try:
+            timezone = valid_timezone(timezone)
+        except ScriptError as exc:
+            print(f"Invalid existing value: {exc}")
+            timezone = ""
+
+    if not timezone:
+        timezone = prompt(TIMEZONE_PROMPT, default=detected, validator=valid_timezone)
+    elif timezone != detected:
+        print(f"Detected host timezone {detected}, but ENV_TIMEZONE is {timezone}.")
+        if confirm("Update ENV_TIMEZONE to the detected timezone?", True):
+            timezone = detected
+
+    for env in (traefik, media):
+        if env.set("ENV_TIMEZONE", timezone):
+            changes.append("ENV_TIMEZONE")
 
 
 def detected_ids() -> tuple[str, str]:
@@ -284,6 +381,8 @@ def configure_env(force: bool) -> list[str]:
     for env in (traefik, media):
         if env.set("DOMAIN", domain):
             changes.append("DOMAIN")
+
+    configure_timezone(traefik, media, changes)
 
     tailnet = traefik.get("TAILNET_IP")
     detected_tailnet = detect_tailscale()

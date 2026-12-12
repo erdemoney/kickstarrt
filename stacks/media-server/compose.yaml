@@ -4,6 +4,9 @@ x-base: &base
     - no-new-privileges:true
   pids_limit: 512
 
+x-timezone: &timezone
+  TZ: ${ENV_TIMEZONE:?run just init first}
+
 x-lsio-init: &lsio-init
   <<: *base
   cap_drop:
@@ -34,6 +37,7 @@ services:
     container_name: jellyfin
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
@@ -63,6 +67,7 @@ services:
     init: true
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
     environment:
+      <<: *timezone
       LOG_LEVEL: info
     volumes:
       - /etc/localtime:/etc/localtime:ro
@@ -86,6 +91,8 @@ services:
     container_name: maintainerr
     <<: *unprivileged
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
+    environment:
+      <<: *timezone
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../../data/maintainerr:/opt/data
@@ -103,6 +110,7 @@ services:
     container_name: radarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
@@ -132,6 +140,7 @@ services:
     container_name: sonarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
@@ -161,6 +170,7 @@ services:
     container_name: prowlarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
@@ -195,7 +205,7 @@ services:
       sonarr:
         condition: service_healthy
     environment:
-      TZ: America/Los_Angeles
+      <<: *timezone
       RECYCLARR_API_KEY: ${RECYCLARR_API_KEY:?set RECYCLARR_API_KEY in stacks/media-server/.env}
       RECYCLARR_AUTH_DISABLED: "true"
     volumes:
@@ -216,6 +226,7 @@ services:
     container_name: bazarr
     <<: *lsio-init
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
@@ -246,9 +257,9 @@ services:
     <<: *puid-init
     user: "${ENV_PUID:-1000}:${ENV_PGID:-1000}"
     environment:
+      <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
-      TZ: America/Los_Angeles
       # Keep FUSE off while imports use STRM links.
       INFINIDYSK__MOUNT__FUSE: "false"
       # Keep full health checks and cap the disk cache at 1 GiB.
