@@ -7,36 +7,35 @@ nav_order: 3
 # InfiniDysk (Usenet streaming gateway)
 
 InfiniDysk is the download and streaming layer: Sonarr and Radarr hand it releases over a
-SABnzbd-compatible API, and it fetches article payloads from the Usenet provider. Stage 1 upgrades
-the app to **2.1.0** while retaining Jellyfin's **`.strm`-over-HTTP** playback. The media itself
-does not land on the VPS ([Provider data usage](#provider-data-usage)).
+SABnzbd-compatible API, and it fetches article payloads from the Usenet provider. Jellyfin uses
+**`.strm`-over-HTTP** playback. The media itself does not land on the VPS
+([Provider data usage](#provider-data-usage)).
 
 The active 2.x config is `data/infinidysk`, mounted at `/config`. The library stays at
 `data/usenet`, mounted at `/mnt/usenet`. The original 1.x config copy was removed after playback
-validation; Restic excludes InfiniDysk blobs and segment caches, so snapshots are not a complete
-V1 rollback.
+validation. Restic snapshots are not a complete V1 rollback.
 
-Stage 1 keeps the imported `strm` strategy and disables FUSE. The 2.x process runs as
-`ENV_PUID:ENV_PGID`; it needs no mount capabilities in this mode. Stage 2 will enable FUSE and
-convert the library.
+Imports use the `strm` strategy and FUSE is disabled. InfiniDysk runs as `ENV_PUID:ENV_PGID`; it
+needs no mount capabilities in this mode. Enable FUSE only when changing the library to symlink
+imports.
 
 The 1.x admin login, settings, and existing STRM links were imported. Legacy link acceptance lasts
 for seven days after the 2.x library rewrite. The provider is now configured in the InfiniDysk UI.
 
-## Stage 1 settings
+## Configuration
 
-| V2 setting | Value | Why |
+| Setting | Value | Why |
 | --- | --- | --- |
 | `sab.categories` | `["tv","movies"]` | matches Sonarr and Radarr |
 | `sab.api_key` | private `.env` key | shared with the Arr download clients |
-| `imports.strategy` | `strm` | keep Jellyfin HTTP playback until Stage 2 |
+| `imports.strategy` | `strm` | keep Jellyfin HTTP playback |
 | `imports.strm_dir` | `/mnt/usenet/completed-downloads` | completed downloads staged for Arr import |
 | `imports.library_dirs` | `/mnt/usenet/library` | library tree health checks walk |
 | `network.public_url` | `http://infinidysk:3000` | reachable from Jellyfin and the Arrs |
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
 | `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
 | `performance.disk_cache_enabled` / `disk_cache_gb` | `true` / `1` | retain the prior 1 GiB cache budget |
-| `mount.fuse` | `false` | Stage 1 stays on STRM/WebDAV without FUSE |
+| `mount.fuse` | `false` | STRM/WebDAV does not require FUSE |
 
 The article-existence check is the one setting worth understanding. With it on, InfiniDysk
 statistics every article of a release before reporting success, so a truncated or partially
@@ -112,14 +111,14 @@ to 1 GiB of recently read segments between sessions; it never stores full media.
 
 ## Health and the database
 
-The V2 health worker checks the organized library and records missing or degraded articles. The
-Stage 1 configuration retains complete health and import checks; inspect the Health and Arr pages
+The health worker checks the organized library and records missing or degraded articles. The
+configuration retains complete health and import checks; inspect the Health and Arr pages
 for files that need attention. Legacy repair candidates imported from 1.x remain listed until they
 are verified or dismissed.
 
-The active database and settings live in `data/infinidysk` and are included in Restic. Rebuildable
-caches and blob stores are excluded. The V2 upgrade-leftovers scan identified and removed the
-imported V1 database files and blobs after playback validation.
+The active database and settings live in `data/infinidysk` and are included in Restic. The upgrade
+leftovers scan identified and removed the imported V1 database files and blobs after playback
+validation.
 
 ## Archives
 

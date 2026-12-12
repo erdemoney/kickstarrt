@@ -241,9 +241,9 @@ services:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
       TZ: America/Los_Angeles
-      # Fixed Stage 1 behavior and storage/health policy.
+      # Keep FUSE off while imports use STRM links.
       INFINIDYSK__MOUNT__FUSE: "false"
-      # Preserve the former full import/health checks and 1 GiB segment-cache budget.
+      # Keep full health checks and cap the disk cache at 1 GiB.
       INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
       INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
       INFINIDYSK__PERFORMANCE__DISK_CACHE_ENABLED: "true"

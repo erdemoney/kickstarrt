@@ -23,8 +23,6 @@ BACKUP_HOST = "kickstarrt"
 # stacks/*/.env, and other runtime state needed to recover the working tree.
 # `**` matches any number of path components (restic-specific extension).
 BACKUP_EXCLUDES = [
-    "/repo/data/infinidysk/blobs",
-    "/repo/data/infinidysk/segment-cache",
     "/repo/data/**/cache",
     "/repo/data/**/log",
     "/repo/data/**/logs",

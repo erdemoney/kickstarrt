@@ -39,6 +39,7 @@ SEERR_JELLYFIN_PORT = 8096
 SEERR_JELLYFIN_SERVER_TYPE = 2  # MediaServerType.JELLYFIN
 MAINTAINERR_URL = "http://maintainerr:6246"
 
+
 class WireError(RuntimeError):
     pass
 
@@ -391,16 +392,16 @@ INFINIDYSK_ARRS = (
 def infinidysk_settings(http: DockerHTTP, admin_key: str) -> dict[str, Any]:
     result = http.request("infinidysk", "GET", INFINIDYSK_SETTINGS_URL, admin_key)
     if not isinstance(result, dict) or not isinstance(result.get("settings"), dict):
-        raise WireError("InfiniDysk returned invalid V2 settings")
+        raise WireError("InfiniDysk returned invalid settings")
     if not isinstance(result.get("revision"), str):
-        raise WireError("InfiniDysk V2 settings did not include a revision")
+        raise WireError("InfiniDysk settings did not include a revision")
     return result
 
 
-def v2_arr_instances(
+def desired_arr_instances(
     current: list[dict[str, Any]], keys: dict[str, str]
 ) -> list[dict[str, Any]]:
-    """Build desired V2 Arr entries while preserving imported instance IDs."""
+    """Build desired Arr entries while preserving existing instance IDs."""
     desired_urls = {url for _, _, url in INFINIDYSK_ARRS}
     managed_profiles = {profile for _, profile, _ in INFINIDYSK_ARRS}
     remaining = list(current)
@@ -480,7 +481,7 @@ def infinidysk_arr_public_state(
 def infinidysk_arr_settings_change(
     http: DockerHTTP, media_env: EnvFile, keys: dict[str, str], admin_key: str
 ) -> Change | None:
-    """Reconcile Arr registrations in the InfiniDysk V2 settings database."""
+    """Reconcile Arr registrations through InfiniDysk's settings API."""
     current = infinidysk_settings(http, admin_key)
     settings = current["settings"]
     arr_settings = settings.get("arr", {})
@@ -490,7 +491,7 @@ def infinidysk_arr_settings_change(
     ):
         raise WireError("InfiniDysk returned invalid Arr instances")
 
-    desired = v2_arr_instances(current_arrs, keys)
+    desired = desired_arr_instances(current_arrs, keys)
     desired_fingerprint = infinidysk_arr_fingerprint(keys)
     current_fingerprint = media_env.get("INFINIDYSK_ARR_SYNC_HASH")
     queue_management = (
@@ -515,7 +516,7 @@ def infinidysk_arr_settings_change(
             ):
                 raise WireError("InfiniDysk returned invalid Arr instances")
             changes = {
-                "arr_instances": v2_arr_instances(latest_arrs, keys),
+                "arr_instances": desired_arr_instances(latest_arrs, keys),
                 "arr": {"queue_management": True},
             }
             try:
@@ -535,12 +536,12 @@ def infinidysk_arr_settings_change(
 
     return Change(
         "infinidysk",
-        "register Sonarr and Radarr in the V2 settings database",
+        "register Sonarr and Radarr in InfiniDysk",
         [
             "Sonarr: http://sonarr:8989",
             "Radarr: http://radarr:7878",
             "API keys: redacted",
-            "V2 automatic queue management: enabled",
+            "Automatic queue management: enabled",
         ],
         apply,
     )

@@ -160,6 +160,8 @@ RESTIC_PASSWORD_PROMPT = Prompt(
     "a unique backup password",
     "docs/maintenance.md#cloudflare-r2-the-documented-path",
 )
+
+
 def valid_id(value: str, label: str) -> str:
     if not value.isdigit() or not 0 <= int(value) <= 65535:
         raise ScriptError(
@@ -169,7 +171,7 @@ def valid_id(value: str, label: str) -> str:
 
 
 def configure_infinidysk_keys(media: EnvFile, changes: list[str]) -> None:
-    """Seed keys for the SAB-compatible Arr client and V2 admin API."""
+    """Seed the SAB-compatible Arr client key and InfiniDysk admin key."""
     for key, description in (
         ("INFINIDYSK_API_KEY", "InfiniDysk SAB API key"),
         ("INFINIDYSK_ADMIN_API_KEY", "InfiniDysk admin API key"),
