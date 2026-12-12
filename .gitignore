@@ -8,10 +8,10 @@
 __pycache__/
 *.py[cod]
 
-# data/ is app config state (untracked, never commit). `data/*` auto-covers any
-# new runtime subdir; only the traefik, crowdsec, coredns, recyclarr + prowlarr
-# config-as-code files are tracked. The static configs are mounted directly;
-# runtime state remains ignored.
+# data/ is runtime state (untracked, never commit), including app config and the
+# media library pointers. `data/*` auto-covers any new runtime subdir; only the
+# traefik, crowdsec, coredns, recyclarr + prowlarr config-as-code files are
+# tracked. The static configs are mounted directly; runtime state remains ignored.
 # Recyclarr's runtime state (secrets.yml, cache, logs) stays ignored; only the
 # shipped configs, settings, custom formats, and bootstrap script are tracked.
 data/*

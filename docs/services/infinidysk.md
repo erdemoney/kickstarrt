@@ -14,7 +14,7 @@ the segment cache is off the media itself never lands on the VPS
 ([Provider data usage](#provider-data-usage)).
 
 It runs from the media-server stack with the plumbing already in the compose
-(`data/infinidysk` → `/config`, `/mnt/usenet` bind-mounted) — nothing to add, and no FUSE, no
+(`data/infinidysk` → `/config`, `data/usenet` → `/mnt/usenet`) — nothing to add, and no FUSE, no
 rclone sidecar, no host port. It keeps the stack-wide `no-new-privileges` hardening because it
 needs no privileges to serve files.
 
@@ -69,13 +69,16 @@ season packs start failing in the queue, adjust the watchdog threshold in the Se
 blaming a release. Keep `queue.worker-count` at 1 — extra workers share the same connection pool and
 add no provider capacity.
 
-`just prepare` creates and owns the `/mnt/usenet` tree, including the library and staging
-directories, for `ENV_PUID`/`ENV_PGID`; no manual directory setup is needed. Three path invariants
-matter: the staging directory must be mounted at the same absolute path inside Sonarr and Radarr;
-it and the library roots must share a filesystem so imports can be renamed; and Jellyfin must reach
-the base URL to open each `.strm` link. Compose mounts `/mnt/usenet` at the same path in every media
-service, and they share the `internal` network, satisfying these requirements without path mapping
-or host-published ports.
+`just prepare` creates and owns `data/usenet`, which Compose mounts as `/mnt/usenet` in the
+containers. The host-side media tree is self-contained with the project; the container path remains
+`/mnt/usenet`, so the Arr and Jellyfin library paths do not change. Restic includes `data/usenet` in
+subsequent snapshots.
+
+Three path invariants matter: the staging directory must be mounted at the same absolute path inside
+Sonarr and Radarr; it and the library roots must share a filesystem so imports can be renamed; and
+Jellyfin must reach the base URL to open each `.strm` link. Compose keeps `/mnt/usenet` as the same
+container path in every media service, and they share the `internal` network, satisfying these
+requirements without path mapping or host-published ports.
 
 ## The \*arr side
 
