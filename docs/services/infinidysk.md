@@ -15,6 +15,8 @@ The original 1.x config remains at `data/infinidysk`; the imported 2.x config li
 `data/infinidysk-2.0` and is mounted at `/config`. The library stays at `data/usenet`, mounted at
 `/mnt/usenet`. Stage 1 deliberately disables built-in FUSE; it adds no mount privileges and keeps
 the stack's `no-new-privileges` hardening. Stage 2 will enable FUSE and convert the library.
+The 2.x process runs as `ENV_PUID:ENV_PGID` so it can write the copied config without restoring
+root's filesystem-bypass capabilities.
 
 The 1.x admin login and saved settings are imported. Existing 1.x STRM links are accepted during
 the upgrade and for a seven-day grace period afterward; complete the Stage 2 conversion within that
