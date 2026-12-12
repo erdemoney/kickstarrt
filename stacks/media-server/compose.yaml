@@ -97,12 +97,6 @@ services:
       - "traefik.http.routers.maintainerr.rule=Host(`${SUB_DOMAIN_MAINTAINERR}.${DOMAIN}`)"
       - "traefik.http.routers.maintainerr.tls=true"
       - "traefik.http.services.maintainerr.loadbalancer.server.port=6246"
-    healthcheck:
-      test: ["CMD", "/opt/app/healthcheck.sh"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 40s
 
   radarr:
     image: lscr.io/linuxserver/radarr:7.0.3
@@ -208,12 +202,6 @@ services:
     read_only: true
     tmpfs:
       - /tmp
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:7983/livez || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 300s
 
   bazarr:
     image: lscr.io/linuxserver/bazarr:1.6.2
