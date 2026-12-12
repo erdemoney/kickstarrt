@@ -241,33 +241,23 @@ services:
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
       TZ: America/Los_Angeles
-      # Stage 1 stays on STRM/WebDAV. Enable FUSE in the follow-up migration.
+      # Fixed Stage 1 behavior and storage/health policy.
       INFINIDYSK__MOUNT__FUSE: "false"
       # Preserve the former full import/health checks and 1 GiB segment-cache budget.
       INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
       INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
       INFINIDYSK__PERFORMANCE__DISK_CACHE_ENABLED: "true"
       INFINIDYSK__PERFORMANCE__DISK_CACHE_GB: "1"
-      # The NZBDAV_CONFIG__ values below are consumed during the first 2.x import.
-      FRONTEND_BACKEND_API_KEY: ${INFINIDYSK_API_KEY:-}
-      SECURE_COOKIES: "true"
-      TRUST_PROXY: "1"
-      NZBDAV_CONFIG__API__KEY: ${INFINIDYSK_API_KEY:-}
-      NZBDAV_CONFIG__API__CATEGORIES: "tv,movies"
-      NZBDAV_CONFIG__API__IMPORT_STRATEGY: "strm"
-      NZBDAV_CONFIG__API__COMPLETED_DOWNLOADS_DIR: "/mnt/usenet/completed-downloads"
-      NZBDAV_CONFIG__API__ENSURE_ARTICLE_EXISTENCE_CATEGORIES: "tv,movies"
-      NZBDAV_CONFIG__API__ARTICLE_EXISTENCE_CHECK_MODE: "full"
-      NZBDAV_CONFIG__GENERAL__BASE_URL: "http://infinidysk:3000"
-      NZBDAV_CONFIG__MEDIA__LIBRARY_DIR: "/mnt/usenet/library"
-      NZBDAV_CONFIG__REPAIR__ENABLE: "true"
-      NZBDAV_CONFIG__USENET__PROVIDERS: >-
-        ${INFINIDYSK_PROVIDERS:-}
-      NZBDAV_CONFIG__ARR__INSTANCES: >-
-        ${INFINIDYSK_ARR_INSTANCES:-}
+      INFINIDYSK__AUTH__API_KEY: ${INFINIDYSK_ADMIN_API_KEY:?run just init first}
+      INFINIDYSK__SAB__API_KEY: ${INFINIDYSK_API_KEY:?run just init first}
+      INFINIDYSK__SAB__CATEGORIES: '["tv","movies"]'
+      INFINIDYSK__NETWORK__PUBLIC_URL: "http://infinidysk:3000"
+      INFINIDYSK__IMPORTS__STRATEGY: "strm"
+      INFINIDYSK__IMPORTS__STRM_DIR: "/mnt/usenet/completed-downloads"
+      INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/usenet/library"}]'
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ../../data/infinidysk-2.0:/config
+      - ../../data/infinidysk:/config
       - ../../data/usenet:/mnt/usenet
     stop_grace_period: 30s
     labels:

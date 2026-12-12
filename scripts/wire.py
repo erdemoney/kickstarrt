@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import hashlib
 import json
 import os
 import re
@@ -29,7 +30,6 @@ except ImportError:  # direct invocation via `python3 scripts/wire.py`
 
 ROOT = Path(__file__).resolve().parent.parent
 MEDIA_ENV = ROOT / "stacks" / "media-server" / ".env"
-MEDIA_COMPOSE = ROOT / "stacks" / "media-server" / "compose.yaml"
 HTTP_IMAGE = "curlimages/curl:8.12.1"
 HTTP_NETWORK = "internal"
 
@@ -38,34 +38,6 @@ SEERR_JELLYFIN_HOST = "jellyfin"
 SEERR_JELLYFIN_PORT = 8096
 SEERR_JELLYFIN_SERVER_TYPE = 2  # MediaServerType.JELLYFIN
 MAINTAINERR_URL = "http://maintainerr:6246"
-
-# InfiniDysk Automatic queue management, as ArrConfig.QueueRule in the upstream
-# backend. Rules match a completed/import-pending queue record's status messages
-# by case-sensitive substring, and the strongest match wins, so a message may
-# match more than one rule. Action is ArrConfig.QueueAction: 1 Remove,
-# 2 RemoveAndBlocklist, 3 RemoveAndBlocklistAndSearch.
-#
-# Only reasons that are a property of the release itself are configured. Omitted
-# reasons keep the upstream default of Do Nothing, which leaves the record in
-# Awaiting import for an operator: releases matched by ID, archive layouts, and
-# sample/season-numbering ambiguities can all be importable after a manual
-# lookup, and blocklisting them would reject a usable release.
-INFINIDYSK_QUEUE_RULES = [
-    # Permanently unusable media: discard the release and ask for a replacement.
-    {"Message": "Sample", "Action": 3},
-    {"Message": "No audio tracks detected", "Action": 3},
-    {"Message": "No files found are eligible for import", "Action": 3},
-    {"Message": "Episode was not found in the grabbed release", "Action": 3},
-    # A valid release that simply lost to what is already in the library. Drop
-    # it and keep it out of future searches, but do not trigger another search.
-    {"Message": "Not an upgrade for existing episode file", "Action": 2},
-    {"Message": "Not an upgrade for existing movie file", "Action": 2},
-    {"Message": "Not a Custom Format upgrade", "Action": 2},
-    # Already in the library: clear the duplicate without recording the upload
-    # as rejected, so InfiniDysk's re-grab protection stays out of the way.
-    {"Message": "Episode file already imported", "Action": 1},
-]
-
 
 class WireError(RuntimeError):
     pass
@@ -409,50 +381,166 @@ def root_folder_change(
     )
 
 
+INFINIDYSK_SETTINGS_URL = "http://infinidysk:3000/api/v1/settings"
+INFINIDYSK_ARRS = (
+    ("Radarr", "radarr", "http://radarr:7878"),
+    ("Sonarr", "sonarr", "http://sonarr:8989"),
+)
+
+
+def infinidysk_settings(http: DockerHTTP, admin_key: str) -> dict[str, Any]:
+    result = http.request("infinidysk", "GET", INFINIDYSK_SETTINGS_URL, admin_key)
+    if not isinstance(result, dict) or not isinstance(result.get("settings"), dict):
+        raise WireError("InfiniDysk returned invalid V2 settings")
+    if not isinstance(result.get("revision"), str):
+        raise WireError("InfiniDysk V2 settings did not include a revision")
+    return result
+
+
+def v2_arr_instances(
+    current: list[dict[str, Any]], keys: dict[str, str]
+) -> list[dict[str, Any]]:
+    """Build desired V2 Arr entries while preserving imported instance IDs."""
+    desired_urls = {url for _, _, url in INFINIDYSK_ARRS}
+    managed_profiles = {profile for _, profile, _ in INFINIDYSK_ARRS}
+    remaining = list(current)
+    result = [
+        {
+            key: value
+            for key, value in instance.items()
+            if key in {"id", "name", "profile", "url", "enabled"}
+        }
+        for instance in remaining
+        if instance.get("profile") not in managed_profiles
+        and instance.get("url") not in desired_urls
+    ]
+
+    for name, profile, url in INFINIDYSK_ARRS:
+        existing = next(
+            (instance for instance in remaining if instance.get("profile") == profile),
+            None,
+        )
+        if existing is None:
+            existing = next(
+                (instance for instance in remaining if instance.get("url") == url),
+                None,
+            )
+        if existing is not None:
+            remaining.remove(existing)
+        item: dict[str, Any] = {
+            "name": name,
+            "profile": profile,
+            "url": url,
+            "api_key": keys[profile],
+            "enabled": True,
+        }
+        if existing is not None and isinstance(existing.get("id"), str):
+            item["id"] = existing["id"]
+        else:
+            item["id"] = str(uuid.uuid4())
+        result.append(item)
+    return result
+
+
+def infinidysk_arr_fingerprint(keys: dict[str, str]) -> str:
+    """Track desired Arr credentials without duplicating them in the .env file."""
+    state = [
+        {
+            "name": name,
+            "profile": profile,
+            "url": url,
+            "api_key": keys[profile],
+            "enabled": True,
+        }
+        for name, profile, url in INFINIDYSK_ARRS
+    ]
+    payload = json.dumps(
+        {"arr_instances": state, "queue_management": True},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def infinidysk_arr_public_state(
+    instances: list[dict[str, Any]],
+) -> list[tuple[str, str, str, str, bool]]:
+    return sorted(
+        (
+            str(instance.get("id", "")),
+            str(instance.get("name", "")),
+            str(instance.get("profile", "")),
+            str(instance.get("url", "")),
+            bool(instance.get("enabled", True)),
+        )
+        for instance in instances
+    )
+
+
 def infinidysk_arr_settings_change(
-    media_env: EnvFile, keys: dict[str, str]
+    http: DockerHTTP, media_env: EnvFile, keys: dict[str, str], admin_key: str
 ) -> Change | None:
-    """Keep InfiniDysk's headless Arr registrations aligned with the live apps."""
-    desired = {
-        "RadarrInstances": [{"Host": "http://radarr:7878", "ApiKey": keys["radarr"]}],
-        "SonarrInstances": [{"Host": "http://sonarr:8989", "ApiKey": keys["sonarr"]}],
-        "QueueRules": INFINIDYSK_QUEUE_RULES,
-    }
-    serialized = json.dumps(desired, separators=(",", ":"))
-    current_raw = media_env.get("INFINIDYSK_ARR_INSTANCES")
-    try:
-        current = json.loads(current_raw) if current_raw else None
-    except json.JSONDecodeError as exc:
-        raise WireError(
-            "INFINIDYSK_ARR_INSTANCES in stacks/media-server/.env is invalid JSON"
-        ) from exc
-    if current == desired:
+    """Reconcile Arr registrations in the InfiniDysk V2 settings database."""
+    current = infinidysk_settings(http, admin_key)
+    settings = current["settings"]
+    arr_settings = settings.get("arr", {})
+    current_arrs = settings.get("arr_instances", [])
+    if not isinstance(current_arrs, list) or not all(
+        isinstance(instance, dict) for instance in current_arrs
+    ):
+        raise WireError("InfiniDysk returned invalid Arr instances")
+
+    desired = v2_arr_instances(current_arrs, keys)
+    desired_fingerprint = infinidysk_arr_fingerprint(keys)
+    current_fingerprint = media_env.get("INFINIDYSK_ARR_SYNC_HASH")
+    queue_management = (
+        isinstance(arr_settings, dict)
+        and arr_settings.get("queue_management", True) is True
+    )
+    current_public = infinidysk_arr_public_state(current_arrs)
+    desired_public = infinidysk_arr_public_state(desired)
+    if (
+        current_public == desired_public
+        and queue_management
+        and current_fingerprint == desired_fingerprint
+    ):
         return None
 
     def apply() -> None:
-        media_env.set("INFINIDYSK_ARR_INSTANCES", serialized)
+        for attempt in range(2):
+            latest = infinidysk_settings(http, admin_key)
+            latest_arrs = latest["settings"].get("arr_instances", [])
+            if not isinstance(latest_arrs, list) or not all(
+                isinstance(instance, dict) for instance in latest_arrs
+            ):
+                raise WireError("InfiniDysk returned invalid Arr instances")
+            changes = {
+                "arr_instances": v2_arr_instances(latest_arrs, keys),
+                "arr": {"queue_management": True},
+            }
+            try:
+                http.request(
+                    "infinidysk",
+                    "PATCH",
+                    INFINIDYSK_SETTINGS_URL,
+                    admin_key,
+                    {"revision": latest["revision"], "changes": changes},
+                )
+                break
+            except HTTPWireError as exc:
+                if exc.status != 409 or attempt == 1:
+                    raise
+        media_env.set("INFINIDYSK_ARR_SYNC_HASH", desired_fingerprint)
         media_env.write()
-        run_command(
-            [
-                "docker",
-                "compose",
-                "-f",
-                str(MEDIA_COMPOSE),
-                "up",
-                "-d",
-                "infinidysk",
-            ],
-            "recreate InfiniDysk with Arr connections",
-        )
 
     return Change(
         "infinidysk",
-        "register Sonarr and Radarr for health and queue management",
+        "register Sonarr and Radarr in the V2 settings database",
         [
             "Sonarr: http://sonarr:8989",
             "Radarr: http://radarr:7878",
             "API keys: redacted",
-            f"queue rules: {len(INFINIDYSK_QUEUE_RULES)}",
+            "V2 automatic queue management: enabled",
         ],
         apply,
     )
@@ -2049,10 +2137,13 @@ def run_wire(
     keys: dict[str, str],
     media_env: EnvFile,
     infinidysk_api_key: str,
+    infinidysk_admin_api_key: str,
 ) -> int:
     try:
         changes: list[Change] = []
-        infinidysk_change = infinidysk_arr_settings_change(media_env, keys)
+        infinidysk_change = infinidysk_arr_settings_change(
+            http, media_env, keys, infinidysk_admin_api_key
+        )
         if infinidysk_change:
             changes.append(infinidysk_change)
         for app, path in (
@@ -2205,8 +2296,21 @@ def main() -> int:
             raise WireError(
                 "INFINIDYSK_API_KEY is unset; run `just init` before `just wire`"
             )
+        infinidysk_admin_api_key = media_env.get("INFINIDYSK_ADMIN_API_KEY")
+        if not infinidysk_admin_api_key:
+            raise WireError(
+                "INFINIDYSK_ADMIN_API_KEY is unset; run `just init` before `just wire`"
+            )
         with DockerHTTP() as http:
-            return run_wire(args, http, config_dir, keys, media_env, infinidysk_api_key)
+            return run_wire(
+                args,
+                http,
+                config_dir,
+                keys,
+                media_env,
+                infinidysk_api_key,
+                infinidysk_admin_api_key,
+            )
     except WireError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

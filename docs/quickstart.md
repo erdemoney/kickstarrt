@@ -169,9 +169,10 @@ type `?` for a short explanation, an example, and the relevant documentation ref
   [Traefik dashboard](services/traefik#configuration-and-dashboard).
 - `CLOUDFLARE_DNS_TOKEN` — enter it when ready; `just init` verifies it against Cloudflare.
   Leave it empty to do it later; setup is in [Cloudflare → API token](cloudflare#api-token-for-certificates).
-- Your **Usenet account** — InfiniDysk's provider prompts: server hostname, port, TLS, username,
-  password, and your plan's connection allowance.
-- **InfiniDysk's** API key is generated for you.
+- `INFINIDYSK_API_KEY` — the SAB-compatible key shared with the Arr download clients.
+- `INFINIDYSK_ADMIN_API_KEY` — the admin API key `just wire` uses to register Arr instances.
+- Configure the **Usenet provider** in the InfiniDysk UI after the first start; provider credentials
+  are no longer managed by `just init`.
 - Optionally sets up **restic backups to Cloudflare R2** — answer `y` to be prompted, or skip
   and fill `.env.restic` later ([Backups](maintenance/backups)).
 
@@ -211,14 +212,11 @@ for — CrowdSec and Traefik use it to authenticate with each other. It must be 
 
 ### Usenet account — the NNTP credentials
 
-InfiniDysk downloads straight from your Usenet provider over NNTP; there is no API key and no
-provider plug-in. `just init` asks for the **hostname, port, TLS, username, password and
-connection allowance** your provider gave you, and writes them into the private
-`stacks/media-server/.env` ([InfiniDysk](services/infinidysk)). Use the **connection allowance
-from your plan** — a higher value only gets the provider to throttle or block you. Prefer the
-TLS port your provider documents (`563` is the common one). Also pick a plan whose **transfer**
-allowance suits your watching: no media is stored locally, so every play re-fetches from the
-provider ([Provider data usage](services/infinidysk#provider-data-usage)).
+InfiniDysk downloads straight from your Usenet provider over NNTP. Configure the provider in the
+InfiniDysk UI under Settings → Providers; provider credentials are no longer written by `just init`.
+Use the **connection allowance from your plan** — a higher value only gets the provider to throttle
+or block you. Prefer the TLS port your provider documents (`563` is common), and choose a transfer
+allowance that suits your watching ([Provider data usage](services/infinidysk#provider-data-usage)).
 
 ## 6. Choose the firewall model
 
@@ -351,9 +349,9 @@ Everything is reachable by name over the tailnet and **nothing is public yet** �
 window to do first-run setup, while no app can be reached by strangers. The order matters:
 InfiniDysk first, because the \*arrs download through it.
 
-1. **InfiniDysk** — the only GUI step is creating its admin account at
-   `https://infinidysk.<DOMAIN>`. The Usenet provider, STRM import strategy and Arr
-   registrations are already configured → [InfiniDysk](services/infinidysk).
+1. **InfiniDysk** — sign in at `https://infinidysk.<DOMAIN>` with the imported admin account (or
+   create one on a fresh install), then configure the Usenet provider in Settings. The Stage 1
+   import strategy remains STRM → [InfiniDysk](services/infinidysk).
 2. **\*arrs** — run `just wire` on the box. It provisions root folders and the
    InfiniDysk download clients, Prowlarr sync, Bazarr connections, Recyclarr's API secrets, and
    the Sonarr/Radarr → Jellyfin scan connections (creating the Jellyfin admin account and API

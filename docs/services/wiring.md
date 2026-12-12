@@ -61,7 +61,8 @@ Public hostnames are for browsers.
 | Prowlarr | `http://prowlarr:9696` | 9696 | Settings → General → API Key |
 | Recyclarr | `http://recyclarr:7982` | 7982 | Generated `RECYCLARR_API_KEY` in `stacks/media-server/.env` |
 | Bazarr | `http://bazarr:6767` | 6767 | Outbound only |
-| InfiniDysk | `http://infinidysk:3000` | 3000 | Generated `INFINIDYSK_API_KEY` in `stacks/media-server/.env` |
+| InfiniDysk SAB API | `http://infinidysk:3000` | 3000 | `INFINIDYSK_API_KEY` in `stacks/media-server/.env`; used by Arr download clients |
+| InfiniDysk admin API | `http://infinidysk:3000` | 3000 | `INFINIDYSK_ADMIN_API_KEY` in `stacks/media-server/.env`; `just wire` uses it to reconcile Arr instances through V2 |
 
 Check connectivity from inside a container with, for example,
 `docker exec <service> curl -fsS http://sonarr:8989/ping`.
