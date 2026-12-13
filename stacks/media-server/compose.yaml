@@ -215,7 +215,7 @@ services:
       - "traefik.http.services.recyclarr.loadbalancer.server.port=7982"
 
   bazarr:
-    image: lscr.io/linuxserver/bazarr:1.6.2
+    image: lscr.io/linuxserver/bazarr:1.6.3
     container_name: bazarr
     <<: *lsio-init
     environment:
