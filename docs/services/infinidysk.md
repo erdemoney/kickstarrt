@@ -35,7 +35,7 @@ for seven days after the 2.x library rewrite. The provider is now configured in 
 | `network.public_url` | `http://infinidysk:3000` | reachable from Jellyfin and the Arrs |
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
 | `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
-| `performance.disk_cache_enabled` / `disk_cache_gb` | `true` / `1` | retain the prior 1 GiB cache budget |
+| `performance.disk_cache_enabled` | off (default) | disk caching is not enabled; the in-memory cache remains enabled |
 | `mount.fuse` | `false` | STRM/WebDAV does not require FUSE |
 
 The article-existence check is the one setting worth understanding. With it on, InfiniDysk
@@ -94,21 +94,22 @@ the old JSON back into Compose. Review and manage any held queue items from the 
 ## Provider data usage
 
 Full media is not stored, so the provider's transfer allowance is consumed mainly by **watching**,
-not by adding anything to the library. InfiniDysk keeps a bounded segment cache as configured below.
+not by adding anything to the library. InfiniDysk keeps recently read segments in memory; disk
+caching is disabled.
 
 | Stage | Provider traffic |
 | --- | --- |
 | Search | none — the indexer is queried, not Usenet |
 | Grab | an article **STAT** sweep of the release plus a head-and-tail **BODY** read of the video: a few MB, and up to 32 MiB for a single read when a whole PAR2 slice must be verified. No copy of the release is made. |
-| Playback | Jellyfin's range requests fetch articles on demand; the 1 GiB disk cache can serve recently read segments but never stores full media |
+| Playback | Jellyfin's range requests fetch articles on demand; the in-memory cache can serve recently read segments, but no disk cache is retained |
 
 Ballpark for a two-hour watch: **5–15 GB** for 1080p WEB, **50–90 GB** for a 4K remux. Pick a
 provider allowance to match, bearing in mind the shipped Direct Play profile deliberately prefers
 UHD remuxes.
 
 Shared streams (on by default) collapse the probe request and the playback request onto one fetch
-and keep a stream briefly warm after the last reader disconnects. The configured disk cache keeps up
-to 1 GiB of recently read segments between sessions; it never stores full media.
+and keep a stream briefly warm after the last reader disconnects. The in-memory cache can help with
+recent repeats, but it does not persist across restarts; disk caching is disabled.
 
 ## Health and the database
 

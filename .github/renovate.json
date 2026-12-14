@@ -14,7 +14,7 @@
     }
   ],
   "dependencyDashboard": true,
-  "dependencyDashboardTitle": "kickstArrt (VPS) dependency dashboard",
+  "dependencyDashboardTitle": "kickstArrt dependency dashboard",
   "enabledManagers": [
     "docker-compose",
     "github-actions",

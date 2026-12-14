@@ -45,7 +45,6 @@ services:
       - ../../data/usenet:/mnt/usenet
     tmpfs:
       - "/transcode:size=4g,uid=${ENV_PUID:-1000},gid=${ENV_PGID:-1000},mode=0750"
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.jellyfin.entrypoints=${JELLYFIN_ENTRYPOINTS:-https-tailnet}"
@@ -70,7 +69,6 @@ services:
       LOG_LEVEL: info
     volumes:
       - ../../data/seerr/config:/app/config
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.seerr.entrypoints=${SEERR_ENTRYPOINTS:-https-tailnet}"
@@ -93,7 +91,6 @@ services:
       <<: *timezone
     volumes:
       - ../../data/maintainerr:/opt/data
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       # Maintainerr has no built-in login; keep its admin UI on the tailnet.
@@ -113,7 +110,6 @@ services:
     volumes:
       - ../../data/radarr:/config
       - ../../data/usenet:/mnt/usenet
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.radarr.entrypoints=${RADARR_ENTRYPOINTS:-https-tailnet}"
@@ -142,7 +138,6 @@ services:
     volumes:
       - ../../data/sonarr:/config
       - ../../data/usenet:/mnt/usenet
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.sonarr.entrypoints=${SONARR_ENTRYPOINTS:-https-tailnet}"
@@ -170,7 +165,6 @@ services:
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/prowlarr:/config
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.prowlarr.entrypoints=${PROWLARR_ENTRYPOINTS:-https-tailnet}"
@@ -225,7 +219,6 @@ services:
     volumes:
       - ../../data/bazarr/config:/config
       - ../../data/usenet:/mnt/usenet
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.bazarr.entrypoints=${BAZARR_ENTRYPOINTS:-https-tailnet}"
@@ -254,11 +247,9 @@ services:
       PGID: ${ENV_PGID:-1000}
       # Keep FUSE off while imports use STRM links.
       INFINIDYSK__MOUNT__FUSE: "false"
-      # Keep full health checks and cap the disk cache at 1 GiB.
+      # Keep full health checks.
       INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
       INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
-      INFINIDYSK__PERFORMANCE__DISK_CACHE_ENABLED: "true"
-      INFINIDYSK__PERFORMANCE__DISK_CACHE_GB: "1"
       INFINIDYSK__AUTH__API_KEY: ${INFINIDYSK_ADMIN_API_KEY:?run just init first}
       INFINIDYSK__SAB__API_KEY: ${INFINIDYSK_API_KEY:?run just init first}
       INFINIDYSK__SAB__CATEGORIES: '["tv","movies"]'
@@ -269,7 +260,6 @@ services:
     volumes:
       - ../../data/infinidysk:/config
       - ../../data/usenet:/mnt/usenet
-    stop_grace_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.infinidysk.entrypoints=${INFINIDYSK_ENTRYPOINTS:-https-tailnet}"
