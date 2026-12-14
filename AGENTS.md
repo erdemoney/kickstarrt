@@ -15,6 +15,7 @@
   `chore/...`). Do not reuse an unrelated branch; create a task-specific branch
   before editing.
 - Once a feature or fix is complete and its relevant local checks pass, open a pull request from its feature branch targeting `main`.
+- After pushing a branch or updating a pull request, verify that its required CI checks complete successfully. Address failures before considering the task complete; report checks that are blocked or cannot run.
 - Before opening a pull request, confirm its head branch is task-specific, its
   base is `main`, and `git log origin/main..HEAD` plus
   `git diff origin/main...HEAD` contain only the intended task. If not, create a

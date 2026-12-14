@@ -56,7 +56,6 @@ services:
       - "traefik.http.routers.traefik-secure.tls.domains[0].main=${DOMAIN}"
       - "traefik.http.routers.traefik-secure.tls.domains[0].sans=*.${DOMAIN}"
       - "traefik.http.routers.traefik-secure.service=api@internal"
-    stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "traefik", "healthcheck"]
       interval: 30s
@@ -87,7 +86,6 @@ services:
       - internal
     labels:
       - "traefik.enable=false"
-    stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "cscli", "lapi", "status"]
       interval: 30s
