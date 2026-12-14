@@ -35,7 +35,7 @@ for seven days after the 2.x library rewrite. The provider is now configured in 
 | `network.public_url` | `http://infinidysk:3000` | reachable from Jellyfin and the Arrs |
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
 | `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
-| `performance.disk_cache_enabled` | `false` | disable persistent segment caching; the in-memory cache remains enabled |
+| `performance.disk_cache_enabled` | off (default) | disk caching is not enabled; the in-memory cache remains enabled |
 | `mount.fuse` | `false` | STRM/WebDAV does not require FUSE |
 
 The article-existence check is the one setting worth understanding. With it on, InfiniDysk

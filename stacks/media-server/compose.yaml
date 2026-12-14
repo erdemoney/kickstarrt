@@ -247,10 +247,9 @@ services:
       PGID: ${ENV_PGID:-1000}
       # Keep FUSE off while imports use STRM links.
       INFINIDYSK__MOUNT__FUSE: "false"
-      # Keep full health checks and disable the persistent disk cache.
+      # Keep full health checks.
       INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
       INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
-      INFINIDYSK__PERFORMANCE__DISK_CACHE_ENABLED: "false"
       INFINIDYSK__AUTH__API_KEY: ${INFINIDYSK_ADMIN_API_KEY:?run just init first}
       INFINIDYSK__SAB__API_KEY: ${INFINIDYSK_API_KEY:?run just init first}
       INFINIDYSK__SAB__CATEGORIES: '["tv","movies"]'
