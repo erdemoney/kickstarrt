@@ -24,6 +24,9 @@ Save each library, then scan. The shared bind is mounted at the same path in Jel
 so no path mapping is needed. Do not add `/mnt/usenet/completed-downloads`; that is InfiniDysk's
 staging area, not library content.
 
+The library entries are symlinks into InfiniDysk's FUSE mount at `/mnt/infinidysk/mount`. Compose
+propagates the mount into Jellyfin; keep that mount path unchanged in the container.
+
 ## CPU-only playback
 
 The VPS has no GPU. Set Dashboard → **Playback** → **Transcoding path** to `/transcode`, a tmpfs
@@ -63,9 +66,15 @@ Libraries**, then check that the files are visible in the container:
 docker exec jellyfin ls -la /mnt/usenet/library/shows /mnt/usenet/library/movies
 ```
 
-If an imported `.strm` file will not play, inspect its URL and test that URL from inside the
-Jellyfin container (`docker exec jellyfin curl -fsSI <url>`). It must resolve to InfiniDysk; see
-[InfiniDysk troubleshooting](infinidysk#troubleshooting).
+If a library item will not play, verify the symlink resolves and the FUSE mount is present from
+inside Jellyfin:
+
+```bash
+docker exec jellyfin sh -c 'f=$(find /mnt/usenet/library -type l -print -quit); readlink "$f"; test -e "$f"'
+docker exec jellyfin ls -la /mnt/infinidysk/mount
+```
+
+See [InfiniDysk troubleshooting](infinidysk#troubleshooting).
 
 ## Further reading
 

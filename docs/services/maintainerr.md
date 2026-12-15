@@ -51,8 +51,8 @@ requests, match an explicit list of the other users. Check items with multiple r
 they behave as intended. Maintainerr can also clear Seerr request records as part of a cleanup
 action; see its rule options and [Seerr rule fields](https://docs.maintainerr.info/glossary/).
 
-In this stack, Radarr and Sonarr manage tiny `.strm` library files. Maintainerr can remove those
-through the *arr APIs; the corresponding media remains on the Usenet provider. Maintainerr's
+In this stack, Radarr and Sonarr manage library symlinks. Maintainerr can remove those through the
+*arr APIs; the corresponding media remains on the Usenet provider. Maintainerr's
 optional leftover-folder cleanup needs `/mnt/usenet` mounted read-write at that exact same path in
 the container, which this Compose service does not mount. Leave that option off unless you
 deliberately add and verify the mount.

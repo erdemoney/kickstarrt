@@ -75,7 +75,8 @@ anything that would force a video transcode out of the grab candidates entirely.
 ## Why Usenet instead of torrents or Debrid?
 
 Usenet fits this stack's workflow: Prowlarr finds releases, Sonarr/Radarr send them to InfiniDysk,
-and InfiniDysk retrieves them from a provider and exposes them to Jellyfin as `.strm` links. This
+and InfiniDysk retrieves them from a provider and exposes them to Jellyfin through library symlinks
+and its FUSE mount. This
 doesn't depend on a live torrent swarm or require a torrent client and its seeding setup. It's an
 architectural choice, not a claim that Usenet is always better: availability depends on the indexer,
 provider retention, and article availability, and playback and seeking use provider transfer

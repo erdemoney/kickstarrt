@@ -632,7 +632,7 @@ def arr_skip_free_space_check_change(
 ) -> Change | None:
     """Skip payload-size free-space checks for InfiniDysk link imports.
 
-    InfiniDysk imports small .strm links instead of storing the release payload
+    InfiniDysk imports small symlink pointers instead of storing the release payload
     on the Arr volume, so comparing a release's full size to local free space
     incorrectly rejects large releases. This setting is global to each Arr.
     """

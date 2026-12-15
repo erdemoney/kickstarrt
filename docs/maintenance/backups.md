@@ -8,8 +8,9 @@ nav_order: 1
 
 This is a streaming stack: the host holds configuration, application state, and small library
 pointers, not the media itself. The repo's `data/` directory contains Traefik configuration,
-application state, and `data/usenet` (the `.strm` library files, subtitles, and completed-download
-staging tree). The actual media remains on the Usenet provider.
+application state, and `data/media` (library symlinks, subtitles, and completed-download staging).
+The FUSE mount at `/mnt/infinidysk/mount` is outside the repo; the actual media remains on the
+Usenet provider.
 
 ## Offsite restic backups
 
@@ -19,7 +20,7 @@ configuration, application databases, and the library pointers. The `just` recip
 
 The backup deliberately skips large rebuildable data: Jellyfin's `cache/`, transcodes, and trickplay
 images, Recyclarr's cloned trash-guides and config-template git trees, and per-app `log/`, `logs/`,
-and `cache/` directories. Databases, settings, the library pointers under `data/usenet`, images, and
+and `cache/` directories. Databases, settings, the library pointers under `data/media`, images, and
 `stacks/*/.env` are still included.
 This keeps the nightly read small and keeps the host's single block volume from being saturated by
 a full-tree scan.

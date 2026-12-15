@@ -48,8 +48,8 @@ keeps nothing on disk**, automatic TLS, and edge security — as code, on a VPS.
 ```
 
 **The media loop:** Prowlarr finds Usenet releases → Sonarr/Radarr send them to InfiniDysk → it
-fetches them from your Usenet provider and writes a tiny `.strm` link into the library → Jellyfin
-streams from the provider. Zero local storage, immediately playable.
+fetches them from your Usenet provider and imports a symlink into the library → Jellyfin reads
+through InfiniDysk's FUSE mount. Media stays on the provider.
 
 ## Services
 
@@ -65,11 +65,11 @@ streams from the provider. Zero local storage, immediately playable.
 | `prowlarr`  | Indexer manager, synced to the \*arrs |
 | `bazarr`    | Subtitle search & management |
 | `recyclarr` | TRaSH-Guide sync — ships **Direct Play** (+ Sonarr **Direct Play (Anime)**) quality profiles, applied to Radarr/Sonarr automatically |
-| `infinidysk` | Usenet streaming gateway — downloads NZBs, serves the SABnzbd API, writes `.strm` links |
+| `infinidysk` | Usenet streaming gateway — downloads NZBs, serves the SABnzbd API, and exposes media through FUSE-backed symlinks |
 
 ## Key features
 
-- **Nothing stored locally** — the library is made of tiny `.strm` links; media streams from your
+- **No full media stored locally** — the library contains small symlinks; media streams from your
   Usenet provider on demand
 - **Automatic TLS** — Traefik issues a `*.DOMAIN` Let's Encrypt wildcard via Cloudflare
   DNS-01; supported user-facing services can be opted into public HTTPS with

@@ -19,12 +19,16 @@ x-lsio-init: &lsio-init
 
 x-puid-init: &puid-init
   <<: *base
+  security_opt:
+    - no-new-privileges:true
+    - apparmor:unconfined
   cap_drop:
     - ALL
   cap_add:
     - CHOWN
     - SETGID
     - SETUID
+    - SYS_ADMIN
 
 x-unprivileged: &unprivileged
   <<: *base
@@ -36,13 +40,17 @@ services:
     image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls63
     container_name: jellyfin
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/jellyfin/config:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     tmpfs:
       - "/transcode:size=4g,uid=${ENV_PUID:-1000},gid=${ENV_PGID:-1000},mode=0750"
     labels:
@@ -103,13 +111,17 @@ services:
     image: lscr.io/linuxserver/radarr:7.0.3
     container_name: radarr
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/radarr:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.radarr.entrypoints=${RADARR_ENTRYPOINTS:-https-tailnet}"
@@ -131,13 +143,17 @@ services:
     image: lscr.io/linuxserver/sonarr:4.0.20
     container_name: sonarr
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/sonarr:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.sonarr.entrypoints=${SONARR_ENTRYPOINTS:-https-tailnet}"
@@ -212,13 +228,17 @@ services:
     image: lscr.io/linuxserver/bazarr:1.6.3
     container_name: bazarr
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/bazarr/config:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.bazarr.entrypoints=${BAZARR_ENTRYPOINTS:-https-tailnet}"
@@ -245,8 +265,10 @@ services:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
-      # Keep FUSE off while imports use STRM links.
-      INFINIDYSK__MOUNT__FUSE: "false"
+      # Use a mount path under the dedicated host parent shared with media readers.
+      INFINIDYSK__MOUNT__DIR: "/mnt/infinidysk/mount"
+      # Library symlinks resolve through this FUSE mount.
+      INFINIDYSK__MOUNT__FUSE: "true"
       # Keep full health checks.
       INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
       INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
@@ -254,12 +276,15 @@ services:
       INFINIDYSK__SAB__API_KEY: ${INFINIDYSK_API_KEY:?run just init first}
       INFINIDYSK__SAB__CATEGORIES: '["tv","movies"]'
       INFINIDYSK__NETWORK__PUBLIC_URL: "http://infinidysk:3000"
-      INFINIDYSK__IMPORTS__STRATEGY: "strm"
+      # Retain this path for a possible return to STRM imports.
       INFINIDYSK__IMPORTS__STRM_DIR: "/mnt/usenet/completed-downloads"
       INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/usenet/library"}]'
+    devices:
+      - /dev/fuse:/dev/fuse
     volumes:
       - ../../data/infinidysk:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet:rshared
+      - /mnt/infinidysk:/mnt/infinidysk:rshared
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.infinidysk.entrypoints=${INFINIDYSK_ENTRYPOINTS:-https-tailnet}"
