@@ -17,18 +17,6 @@ x-lsio-init: &lsio-init
     - SETGID
     - SETUID
 
-x-puid-init: &puid-init
-  <<: *base
-  security_opt:
-    - apparmor:unconfined
-  cap_drop:
-    - ALL
-  cap_add:
-    - CHOWN
-    - SETGID
-    - SETUID
-    - SYS_ADMIN
-
 x-unprivileged: &unprivileged
   <<: *base
   cap_drop:
@@ -100,7 +88,6 @@ services:
       - ../../data/maintainerr:/opt/data
     labels:
       - "traefik.enable=true"
-      # Maintainerr has no built-in login; keep its admin UI on the tailnet.
       - "traefik.http.routers.maintainerr.entrypoints=https-tailnet"
       - "traefik.http.routers.maintainerr.rule=Host(`${SUB_DOMAIN_MAINTAINERR}.${DOMAIN}`)"
       - "traefik.http.routers.maintainerr.tls=true"
@@ -267,19 +254,15 @@ services:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
-      # Use a mount path under the dedicated host parent shared with media readers.
       INFINIDYSK__MOUNT__DIR: "/mnt/infinidysk/mount"
-      # Library symlinks resolve through this FUSE mount.
       INFINIDYSK__MOUNT__FUSE: "true"
-      # Keep full health checks.
       INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
       INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
       INFINIDYSK__AUTH__API_KEY: ${INFINIDYSK_ADMIN_API_KEY:?run just init first}
       INFINIDYSK__SAB__API_KEY: ${INFINIDYSK_API_KEY:?run just init first}
       INFINIDYSK__SAB__CATEGORIES: '["tv","movies"]'
       INFINIDYSK__NETWORK__PUBLIC_URL: "http://infinidysk:3000"
-      # Retain this path for a possible return to STRM imports.
-      INFINIDYSK__IMPORTS__STRM_DIR: "/mnt/usenet/completed-downloads"
+      INFINIDYSK__IMPORTS__STRATEGY: "symlinks"
       INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/usenet/library"}]'
     devices:
       - /dev/fuse:/dev/fuse

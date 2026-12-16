@@ -28,8 +28,7 @@ The 1.x admin login and settings were imported. The provider is configured in th
 | `TZ` | `TIMEZONE` from `just init` | maintenance schedule and file dates; defaults to UTC if unset |
 | `sab.categories` | `["tv","movies"]` | matches Sonarr and Radarr |
 | `sab.api_key` | private `.env` key | shared with the Arr download clients |
-| `imports.strategy` | `symlinks` | library entries resolve to files in the FUSE mount |
-| `imports.strm_dir` | `/mnt/usenet/completed-downloads` | retained as the STRM fallback location |
+| `INFINIDYSK__IMPORTS__STRATEGY` | `symlinks` | environment-locked in Compose so all imports use FUSE-backed symlinks |
 | `imports.library_dirs` | `/mnt/usenet/library` | library tree health checks walk |
 | `network.public_url` | `http://infinidysk:3000` | reachable from Jellyfin and the Arrs |
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
@@ -73,13 +72,12 @@ renamed; and every app following a library symlink must see `/mnt/infinidysk/mou
 container path. Compose keeps the library at `/mnt/usenet` and propagates the FUSE mount to Jellyfin
 and the Arrs without host-published ports.
 
-## Converting the library
+## Import strategy
 
-The import strategy is stored in InfiniDysk settings so its conversion preview is not locked by
-Compose. Under **Settings → Automation → Library**, choose **Symlinks**, review the preview for
-unusable folders, conflicts, and Arr rescans, then confirm. The preview covers every configured
-library folder; there is no per-file selector. InfiniDysk can convert back to STRM through the same
-preview flow if needed.
+Compose locks `imports.strategy` to `symlinks` with `INFINIDYSK__IMPORTS__STRATEGY`. This keeps new
+imports in the same form as the converted library; do not override the strategy in InfiniDysk's
+settings UI. Every library symlink resolves through the FUSE mount, so keep that mount available at
+the same container path in Jellyfin, Sonarr, Radarr, and Bazarr.
 
 ## The \*arr side
 
