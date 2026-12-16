@@ -84,9 +84,10 @@ reliably provide duration and media information until playback. A file input als
 FFmpeg-dependent features such as chapter images, Trickplay, and local intro analysis. TheIntroDB
 is used here instead of local Intro Skipper analysis.
 
-Jellyfin writes Remux HLS segments to `/transcode`, a 4 GiB tmpfs. With a STRM/HTTP input, FFmpeg
-can outpace the viewer, letting unconsumed segments fill the tmpfs and stall playback. A FUSE
-symlink presents a `File` input, so Jellyfin can pace reads and clean segments as playback advances.
+Jellyfin writes Remux HLS segments to `/transcode`, a 4 GiB tmpfs. If segments are not reclaimed as
+the client consumes them, they accumulate during the session and can fill the tmpfs—even if FFmpeg
+is not outrunning the viewer. Faster FFmpeg output can make that happen sooner. A FUSE symlink
+presents a `File` input, which is the path we tested for incremental segment cleanup.
 
 The trade-off is that symlinks require the FUSE mount to be available at the same container path in
 every reader. STRM is more portable when Jellyfin cannot share that mount. See
