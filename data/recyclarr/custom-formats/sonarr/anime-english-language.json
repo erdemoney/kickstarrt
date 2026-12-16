@@ -1,0 +1,16 @@
+{
+  "includeCustomFormatWhenRenaming": false,
+  "name": "Anime English Language",
+  "specifications": [
+    {
+      "fields": {
+        "value": 1
+      },
+      "implementation": "LanguageSpecification",
+      "name": "English language detected",
+      "negate": false,
+      "required": true
+    }
+  ],
+  "trash_id": "kickstarrt-sonarr-anime-english-language"
+}
