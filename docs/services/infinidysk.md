@@ -15,9 +15,9 @@ The active config is `data/infinidysk`, mounted at `/config`. The host library i
 mounted at `/mnt/usenet`. InfiniDysk mounts its FUSE filesystem at `/mnt/infinidysk/mount`; Jellyfin,
 Sonarr, Radarr, and Bazarr receive that mount at the same container path.
 
-Imports use the `symlinks` strategy. Compose gives InfiniDysk `/dev/fuse`, `SYS_ADMIN`, and the
-shared mount propagation it needs; media readers receive the mount as a slave. InfiniDysk runs as
-`ENV_PUID:ENV_PGID`.
+Imports use the `symlinks` strategy. Compose gives InfiniDysk `/dev/fuse`, `SYS_ADMIN`, and
+`apparmor:unconfined`; media readers receive the shared mount as a slave. The container runs with
+the image's default user; `PUID` and `PGID` set ownership for entries exposed by the mount.
 
 The 1.x admin login and settings were imported. The provider is configured in the InfiniDysk UI.
 

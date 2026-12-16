@@ -20,7 +20,6 @@ x-lsio-init: &lsio-init
 x-puid-init: &puid-init
   <<: *base
   security_opt:
-    - no-new-privileges:true
     - apparmor:unconfined
   cap_drop:
     - ALL
@@ -259,8 +258,11 @@ services:
   infinidysk:
     image: ghcr.io/infinidysk/infinidysk-next:v2.1.0
     container_name: infinidysk
-    <<: *puid-init
-    user: "${ENV_PUID:-1000}:${ENV_PGID:-1000}"
+    <<: *base
+    security_opt:
+      - apparmor:unconfined
+    cap_add:
+      - SYS_ADMIN
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
