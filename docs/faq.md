@@ -78,16 +78,16 @@ InfiniDysk recommends STRM for Jellyfin when the server cannot access its FUSE m
 signed HTTP URL and needs no shared mount. This deployment uses symlinks because Jellyfin and the
 Arrs all run beside InfiniDysk and can share FUSE.
 
-Both formats are small pointers; the media still streams from Usenet on demand. STRM exposes an
-HTTP source, while Jellyfin sees the FUSE symlink as a `File`. In this deployment, STRM scans did not
-reliably provide duration and media information until playback. A file input also supports
-FFmpeg-dependent features such as chapter images, Trickplay, and local intro analysis. TheIntroDB
-is used here instead of local Intro Skipper analysis.
+A STRM is a text pointer, not a local media file. Jellyfin treats it as a shortcut and skips probing
+the remote target during a normal library scan, so duration and stream information are unavailable
+until playback. FFmpeg can open the URL for playback, but file-based features such as chapter-image
+and Trickplay extraction cannot process it as a local file. Symlinks expose the FUSE target to
+Jellyfin as a `File`; neither strategy stores the media on the VPS. TheIntroDB is used here instead
+of local Intro Skipper analysis.
 
-With STRM inputs, Jellyfin treats the source as HTTP and does not clean Remux HLS segments from
-`/transcode` as the client watches them. They accumulate until the 4 GiB tmpfs fills and playback
-stalls. FUSE symlinks make Jellyfin treat the source as a `File`, allowing segments to be cleaned
-up during playback.
+With STRM inputs, Jellyfin leaves Remux HLS segments in `/transcode` as the client watches them.
+They accumulate until the 4 GiB tmpfs fills and playback stalls. FUSE symlinks expose a `File` input,
+allowing Jellyfin to clean segments during playback.
 
 The trade-off is that symlinks require the FUSE mount to be available at the same container path in
 every reader. STRM is more portable when Jellyfin cannot share that mount. See
