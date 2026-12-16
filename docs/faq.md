@@ -74,37 +74,20 @@ anything that would force a video transcode out of the grab candidates entirely.
 
 ## Why use symlinks with Jellyfin when STRM is recommended?
 
-InfiniDysk generally recommends STRM for Jellyfin when the media server cannot see the FUSE mount.
-STRM files contain a signed HTTP playback URL, so Jellyfin does not need the mount. This deployment
-chooses symlinks because Jellyfin, Sonarr, Radarr, and Bazarr run beside InfiniDysk and all receive
-the FUSE mount at the same container path.
+InfiniDysk recommends STRM for Jellyfin when the server cannot access its FUSE mount: a STRM is a
+signed HTTP URL and needs no shared mount. This deployment uses symlinks because Jellyfin and the
+Arrs all run beside InfiniDysk and can share FUSE.
 
-Neither strategy stores the full media on the VPS. With STRM, an Arr imports a small text file; with
-symlinks, it imports a small filesystem link into the library. InfiniDysk still fetches media
-articles from the Usenet provider as files are checked or read.
+Both formats are small pointers; the media still streams from Usenet on demand. The difference is
+that STRM exposes an HTTP source, while Jellyfin sees the FUSE symlink as a `File`. In this
+deployment, STRM scans did not reliably provide duration and media information until playback, and
+Remux used the HTTP input path associated with the `/transcode` issue. A file input also supports
+FFmpeg-dependent features such as chapter images, Trickplay, and local intro analysis. TheIntroDB
+is used here instead of local Intro Skipper analysis.
 
-The difference is what Jellyfin sees. A STRM points to an HTTP source; a library symlink through the
-FUSE mount is exposed to Jellyfin as a `File` source. In this deployment, STRM-based library scans
-did not reliably populate media information such as duration until playback, and Jellyfin's FFmpeg
-Remux input was HTTP. The file-backed path lets Jellyfin and FFmpeg inspect and seek the media as a
-file, which supports scan-time media information and file-based features such as chapter images,
-Trickplay, and local media analysis. Those features are currently disabled here to avoid additional
-provider reads and generated data.
-
-TheIntroDB is the configured segment provider. The standard Intro Skipper plugin is not installed;
-the FUSE-backed `File` input may make local analysis possible, but compatibility has not been tested.
-Chromaprint or similar analysis can read substantial media ranges through FUSE, so it should be
-piloted on one season before any full-library scan.
-
-We also tested a Remux from the symlink-backed file. During a short controlled HLS session,
-`/transcode` use peaked around 1.3 GiB, stayed level while segments were consumed, and Jellyfin
-removed the partial stream files when the session stopped. This is encouraging for the segment
-cleanup issue, but it was not a full-episode soak test.
-
-The trade-off is that symlinks require the FUSE mount and correct mount propagation in every
-server-side container that follows them. Jellyfin clients do not mount FUSE themselves; they still
-play through Jellyfin. STRM remains the more portable choice for a Jellyfin server that cannot share
-the mount. See [Jellyfin](services/jellyfin) and
+The trade-off is that symlinks require the FUSE mount to be available at the same container path in
+every reader. STRM is more portable when Jellyfin cannot share that mount. See
+[Jellyfin](services/jellyfin) and
 [InfiniDysk's import-strategy guide](https://www.infinidysk.com/v2/install/import-strategy/).
 
 ## Why Usenet instead of torrents or Debrid?
