@@ -237,7 +237,7 @@ services:
       start_period: 30s
 
   infinidysk:
-    image: ghcr.io/infinidysk/infinidysk-next:v2.1.0
+    image: ghcr.io/infinidysk/infinidysk-next:v2.2.0
     container_name: infinidysk
     <<: *puid-init
     user: "${ENV_PUID:-1000}:${ENV_PGID:-1000}"
