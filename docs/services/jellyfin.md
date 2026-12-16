@@ -21,8 +21,10 @@ For each one, choose the matching folder:
 ```
 
 Save each library, then scan. The shared bind is mounted at the same path in Jellyfin and the *arrs,
-so no path mapping is needed. Do not add `/mnt/usenet/completed-downloads`; that is InfiniDysk's
-staging area, not library content.
+so no path mapping is needed.
+
+The library entries are symlinks into InfiniDysk's FUSE mount at `/mnt/infinidysk/mount`. Compose
+propagates the mount into Jellyfin; keep that mount path unchanged in the container.
 
 ## CPU-only playback
 
@@ -49,10 +51,31 @@ place. After Jellyfin has been recreated with the tmpfs, remove stale files from
 `/var/cache/kickstarrt/jellyfin-transcode` to reclaim that disk space; do not remove files from the
 directory while the old Jellyfin container is still using it.
 
+## Chapter images and Trickplay
+
+Both features are disabled for the Movies and Shows libraries. Their FFmpeg jobs read from the
+FUSE-backed media files, so bulk extraction can generate additional Usenet traffic and disk I/O.
+
+Chapter-image extraction creates a still for each chapter and stores the images with Jellyfin's
+metadata under `/config`; they are not transcode files. The server's chapter-image resolution is
+currently `MatchSource`, which can produce full-resolution images. If enabling this feature, use a
+smaller resolution such as 480p or 720p and keep **Extract chapter images during the library scan**
+off so extraction does not extend normal library scans.
+
+Trickplay extraction is also disabled. The current server settings use 10-second intervals and
+320-pixel thumbnails, with keyframe-only extraction off. A bulk generation can read each source
+video through FUSE and leave generated data on Jellyfin's persistent config volume. Only enable it
+if the provider traffic, CPU/I/O load, and config-volume space are acceptable.
+
 ## Intro skipping
 
-The standard Intro Skipper plugin does not work with this setup. To enable intro skipping, use
-[TheIntroDB's Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin) instead.
+The [TheIntroDB Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin) is the configured
+media-segment provider. Its coverage depends on entries in TheIntroDB's catalogue.
+
+The standard Intro Skipper plugin is not installed. The earlier STRM-based setup exposed media as
+HTTP inputs; the current symlinks expose FUSE-backed file paths instead. Intro Skipper compatibility
+has not been validated here. Its FFmpeg/Chromaprint analysis can read media through FUSE, so test a
+single season and monitor provider traffic before enabling broad analysis or scheduled scans.
 
 ## Troubleshooting
 
@@ -63,9 +86,15 @@ Libraries**, then check that the files are visible in the container:
 docker exec jellyfin ls -la /mnt/usenet/library/shows /mnt/usenet/library/movies
 ```
 
-If an imported `.strm` file will not play, inspect its URL and test that URL from inside the
-Jellyfin container (`docker exec jellyfin curl -fsSI <url>`). It must resolve to InfiniDysk; see
-[InfiniDysk troubleshooting](infinidysk#troubleshooting).
+If a library item will not play, verify the symlink resolves and the FUSE mount is present from
+inside Jellyfin:
+
+```bash
+docker exec jellyfin sh -c 'f=$(find /mnt/usenet/library -type l -print -quit); readlink "$f"; test -e "$f"'
+docker exec jellyfin ls -la /mnt/infinidysk/mount
+```
+
+See [InfiniDysk troubleshooting](infinidysk#troubleshooting).
 
 ## Further reading
 

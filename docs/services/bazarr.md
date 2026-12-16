@@ -7,8 +7,8 @@ nav_order: 10
 # Bazarr: subtitles
 
 Bazarr fetches subtitles for media managed by Sonarr and Radarr. `just wire` configures its
-connections to both applications and also enables `.strm` support, while preserving the rest of
-Bazarr's settings.
+connections to both applications and preserves the rest of Bazarr's settings. The library uses
+symlinks into InfiniDysk's FUSE mount.
 
 ## Stack setup
 
@@ -22,8 +22,8 @@ Movies lists to apply the profile. Under **Settings → Sonarr** and **Settings 
 monitor the desired content in Sonarr/Radarr. `just wire` leaves these user-specific choices
 untouched.
 
-Set subtitle storage to **Alongside Media File** if you want subtitles beside the `.strm` library
-entries. These settings and labels can change between Bazarr versions.
+Set subtitle storage to **Alongside Media File** if you want subtitles beside the library symlinks.
+These settings and labels can change between Bazarr versions.
 
 For provider recommendations, see [Providers → Subtitle providers](../providers#subtitle-providers).
 

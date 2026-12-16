@@ -356,8 +356,8 @@ window to do first-run setup, while no app can be reached by strangers. The orde
 InfiniDysk first, because the \*arrs download through it.
 
 1. **InfiniDysk** — sign in at `https://infinidysk.<DOMAIN>` with the imported admin account (or
-   create one on a fresh install), then configure the Usenet provider in Settings. Imports use STRM
-   links → [InfiniDysk](services/infinidysk).
+   create one on a fresh install), then configure the Usenet provider in Settings. Imports use
+   FUSE-backed symlinks → [InfiniDysk](services/infinidysk).
 2. **\*arrs** — run `just wire` on the box. It provisions root folders and the
    InfiniDysk download clients, Prowlarr sync, Bazarr connections, Recyclarr's API secrets, and
    the Sonarr/Radarr → Jellyfin scan connections (creating the Jellyfin admin account and API

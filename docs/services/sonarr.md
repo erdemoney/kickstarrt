@@ -25,8 +25,8 @@ Repacks, so those scores decide between otherwise equal quality tiers rather tha
 revision preference overriding them.
 
 `just wire` also enables **Settings → Media Management → File Management → Skip Free Space Check**.
-InfiniDysk imports `.strm` links instead of storing each release's full payload on the library
-volume, so comparing the release's advertised size to local free space would reject large releases.
+InfiniDysk imports symlinks instead of storing each release's full payload on the library volume,
+so comparing the release's advertised size to local free space would reject large releases.
 
 For mobile administration of Radarr and Sonarr, see [Ruddarr](radarr#manage-radarr-and-sonarr-from-iphone).
 

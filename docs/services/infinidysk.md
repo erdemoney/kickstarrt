@@ -7,20 +7,19 @@ nav_order: 3
 # InfiniDysk (Usenet streaming gateway)
 
 InfiniDysk is the download and streaming layer: Sonarr and Radarr hand it releases over a
-SABnzbd-compatible API, and it fetches article payloads from the Usenet provider. Jellyfin uses
-**`.strm`-over-HTTP** playback. The media itself does not land on the VPS
+SABnzbd-compatible API, and it fetches article payloads from the Usenet provider. Jellyfin reads
+library symlinks through InfiniDysk's FUSE mount. The media itself does not land on the VPS
 ([Provider data usage](#provider-data-usage)).
 
-The active 2.x config is `data/infinidysk`, mounted at `/config`. The library stays at
-`data/usenet`, mounted at `/mnt/usenet`. The original 1.x config copy was removed after playback
-validation. Restic snapshots are not a complete V1 rollback.
+The active config is `data/infinidysk`, mounted at `/config`. The host library is `data/media`,
+mounted at `/mnt/usenet`. InfiniDysk mounts its FUSE filesystem at `/mnt/infinidysk/mount`; Jellyfin,
+Sonarr, Radarr, and Bazarr receive that mount at the same container path.
 
-Imports use the `strm` strategy and FUSE is disabled. InfiniDysk runs as `ENV_PUID:ENV_PGID`; it
-needs no mount capabilities in this mode. Enable FUSE only when changing the library to symlink
-imports.
+Imports use the `symlinks` strategy. Compose gives InfiniDysk `/dev/fuse`, `SYS_ADMIN`, and
+`apparmor:unconfined`; media readers receive the shared mount as a slave. The container runs with
+the image's default user; `PUID` and `PGID` set ownership for entries exposed by the mount.
 
-The 1.x admin login, settings, and existing STRM links were imported. Legacy link acceptance lasts
-for seven days after the 2.x library rewrite. The provider is now configured in the InfiniDysk UI.
+The 1.x admin login and settings were imported. The provider is configured in the InfiniDysk UI.
 
 ## Configuration
 
@@ -29,14 +28,14 @@ for seven days after the 2.x library rewrite. The provider is now configured in 
 | `TZ` | `TIMEZONE` from `just init` | maintenance schedule and file dates; defaults to UTC if unset |
 | `sab.categories` | `["tv","movies"]` | matches Sonarr and Radarr |
 | `sab.api_key` | private `.env` key | shared with the Arr download clients |
-| `imports.strategy` | `strm` | keep Jellyfin HTTP playback |
-| `imports.strm_dir` | `/mnt/usenet/completed-downloads` | completed downloads staged for Arr import |
+| `INFINIDYSK__IMPORTS__STRATEGY` | `symlinks` | environment-locked in Compose so all imports use FUSE-backed symlinks |
 | `imports.library_dirs` | `/mnt/usenet/library` | library tree health checks walk |
 | `network.public_url` | `http://infinidysk:3000` | reachable from Jellyfin and the Arrs |
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
 | `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
 | `performance.disk_cache_enabled` | off (default) | disk caching is not enabled; the in-memory cache remains enabled |
-| `mount.fuse` | `false` | STRM/WebDAV does not require FUSE |
+| `mount.dir` | `/mnt/infinidysk/mount` | shared FUSE mount path |
+| `mount.fuse` | `true` | serve symlink targets through the built-in FUSE filesystem |
 
 The article-existence check is the one setting worth understanding. With it on, InfiniDysk
 statistics every article of a release before reporting success, so a truncated or partially
@@ -63,16 +62,21 @@ season packs start failing in the queue, adjust the watchdog threshold in the Se
 blaming a release. Keep `queue.worker-count` at 1 — extra workers share the same connection pool and
 add no provider capacity.
 
-`just prepare` creates and owns `data/usenet`, which Compose mounts as `/mnt/usenet` in the
-containers. The host-side media tree is self-contained with the project; the container path remains
-`/mnt/usenet`, so the Arr and Jellyfin library paths do not change. Restic includes `data/usenet` in
-subsequent snapshots.
+`just prepare` creates and owns `data/media`, which Compose mounts as `/mnt/usenet`; Arr and Jellyfin
+library paths therefore stay unchanged. It also prepares the dedicated host mount parent
+`/mnt/infinidysk`, outside the project backup tree.
 
-Three path invariants matter: the staging directory must be mounted at the same absolute path inside
-Sonarr and Radarr; it and the library roots must share a filesystem so imports can be renamed; and
-Jellyfin must reach the base URL to open each `.strm` link. Compose keeps `/mnt/usenet` as the same
-container path in every media service, and they share the `internal` network, satisfying these
-requirements without path mapping or host-published ports.
+Two path invariants matter: Sonarr and Radarr must see InfiniDysk's `completed-symlinks` directory
+at the same container path InfiniDysk reports, and every app following a library symlink must see
+`/mnt/infinidysk/mount` at that same path. Compose keeps the library at `/mnt/usenet` and propagates
+the FUSE mount to Jellyfin and the Arrs without host-published ports.
+
+## Import strategy
+
+Compose locks `imports.strategy` to `symlinks` with `INFINIDYSK__IMPORTS__STRATEGY`. This keeps new
+imports in the same form as the converted library; do not override the strategy in InfiniDysk's
+settings UI. Every library symlink resolves through the FUSE mount, so keep that mount available at
+the same container path in Jellyfin, Sonarr, Radarr, and Bazarr.
 
 ## The \*arr side
 
@@ -144,9 +148,9 @@ top-level archive.
 - **The Arr download client test fails** — check `INFINIDYSK_API_KEY` against the V2
   `sab.api_key`, and check `just wire` can reach the V2 admin API using
   `INFINIDYSK_ADMIN_API_KEY`.
-- **An import lands but Jellyfin will not play it** — read the URL inside the `.strm` file. It
-  must resolve from inside the Jellyfin container; `docker exec jellyfin curl -fsSI <url>` is the
-  quickest check.
+- **A library symlink will not play** — verify the target resolves from Jellyfin and the FUSE mount
+  is visible: `docker exec jellyfin ls -la /mnt/infinidysk/mount`. The target must resolve to a file
+  there.
 - **It plays, then dies partway with nothing obviously wrong** — check the container. Matroska
   (`.mkv`) and MPEG-TS (`.ts`) resync past small holes and fast-start or fragmented MP4 usually
   tolerates them, but **moov-at-end MP4 is fatal on any segment loss** and is not covered by the

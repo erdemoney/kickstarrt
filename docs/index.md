@@ -34,9 +34,9 @@ hosts.
 ```
 
 Media flow: Prowlarr finds Usenet releases → Sonarr/Radarr send them to InfiniDysk → it fetches
-them from your Usenet provider and writes a tiny `.strm` link into the library → Jellyfin streams
-from the provider; Seerr handles user requests and Maintainerr can apply operator-defined cleanup
-rules.
+them from your Usenet provider and imports symlinks into the library → Jellyfin reads through
+InfiniDysk's FUSE mount; Seerr handles user requests and Maintainerr can apply operator-defined
+cleanup rules.
 
 ## The access model
 
@@ -58,9 +58,9 @@ remain tailnet-only. No per-app TLS configuration is involved.
 ## VPS sizing
 
 A streaming-only setup like this doesn't need much. **2 vCPU / 4 GB RAM** handles a small
-house; **4 vCPU / 8 GB** is comfortable if Jellyfin has to transcode to clients. Nothing but
-tiny `.strm` links ever lands in the library, so disk is just the OS + config — 10–20 GB is
-plenty (container images plus a bit of headroom).
+house; **4 vCPU / 8 GB** is comfortable if Jellyfin has to transcode to clients. The library stores
+small symlink pointers rather than media, so disk is mostly the OS + config — 10–20 GB is plenty
+(container images plus a bit of headroom).
 
 There is **no GPU passthrough here** — VPS hosts are CPU-only, so Jellyfin transcodes in
 software. Keep your library direct-play friendly (same codec/container as your clients) and
@@ -111,8 +111,8 @@ Read the pages in order for a first deploy; after that they're reference.
 
 App config lives under the repo's own `data/` dir — `just init` writes the stack `.env`s and
 `just prepare` creates each app's config subdirectory there. Jellyfin's temporary transcode files
-use a 4 GiB tmpfs. Media streams from your Usenet provider, so the library on disk is only the
-`.strm` links under `/mnt/usenet`.
+use a 4 GiB tmpfs. Media streams from your Usenet provider, so `data/media` contains library
+symlinks and subtitles, not full media.
 
 ## External references
 

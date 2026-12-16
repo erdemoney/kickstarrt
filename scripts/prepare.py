@@ -122,7 +122,7 @@ def main() -> int:
         media = EnvFile(MEDIA_ENV)
         traefik = EnvFile(TRAEFIK_ENV)
         config_dir = ROOT / "data"
-        media_data_dir = config_dir / "usenet"
+        media_data_dir = config_dir / "media"
         puid, pgid = configured_ids(media)
 
         media_paths = owned_paths(
@@ -133,9 +133,9 @@ def main() -> int:
                     "library",
                     "library/shows",
                     "library/movies",
-                    "completed-downloads",
                 )
-            ],
+            ]
+            + [Path("/mnt/infinidysk"), Path("/mnt/infinidysk/mount")],
             puid,
             pgid,
         )

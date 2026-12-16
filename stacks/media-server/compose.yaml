@@ -17,15 +17,6 @@ x-lsio-init: &lsio-init
     - SETGID
     - SETUID
 
-x-puid-init: &puid-init
-  <<: *base
-  cap_drop:
-    - ALL
-  cap_add:
-    - CHOWN
-    - SETGID
-    - SETUID
-
 x-unprivileged: &unprivileged
   <<: *base
   cap_drop:
@@ -36,13 +27,17 @@ services:
     image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls63
     container_name: jellyfin
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/jellyfin/config:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     tmpfs:
       - "/transcode:size=4g,uid=${ENV_PUID:-1000},gid=${ENV_PGID:-1000},mode=0750"
     labels:
@@ -93,7 +88,6 @@ services:
       - ../../data/maintainerr:/opt/data
     labels:
       - "traefik.enable=true"
-      # Maintainerr has no built-in login; keep its admin UI on the tailnet.
       - "traefik.http.routers.maintainerr.entrypoints=https-tailnet"
       - "traefik.http.routers.maintainerr.rule=Host(`${SUB_DOMAIN_MAINTAINERR}.${DOMAIN}`)"
       - "traefik.http.routers.maintainerr.tls=true"
@@ -103,13 +97,17 @@ services:
     image: lscr.io/linuxserver/radarr:7.0.3
     container_name: radarr
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/radarr:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.radarr.entrypoints=${RADARR_ENTRYPOINTS:-https-tailnet}"
@@ -131,13 +129,17 @@ services:
     image: lscr.io/linuxserver/sonarr:4.0.20
     container_name: sonarr
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/sonarr:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.sonarr.entrypoints=${SONARR_ENTRYPOINTS:-https-tailnet}"
@@ -212,13 +214,17 @@ services:
     image: lscr.io/linuxserver/bazarr:1.6.3
     container_name: bazarr
     <<: *lsio-init
+    depends_on:
+      infinidysk:
+        condition: service_healthy
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/bazarr/config:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet
+      - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.bazarr.entrypoints=${BAZARR_ENTRYPOINTS:-https-tailnet}"
@@ -239,27 +245,31 @@ services:
   infinidysk:
     image: ghcr.io/infinidysk/infinidysk-next:v2.2.0
     container_name: infinidysk
-    <<: *puid-init
-    user: "${ENV_PUID:-1000}:${ENV_PGID:-1000}"
+    <<: *base
+    security_opt:
+      - apparmor:unconfined
+    cap_add:
+      - SYS_ADMIN
     environment:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
-      # Keep FUSE off while imports use STRM links.
-      INFINIDYSK__MOUNT__FUSE: "false"
-      # Keep full health checks.
+      INFINIDYSK__MOUNT__DIR: "/mnt/infinidysk/mount"
+      INFINIDYSK__MOUNT__FUSE: "true"
       INFINIDYSK__HEALTH__CHECK_PERCENT: "100"
       INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "100"
       INFINIDYSK__AUTH__API_KEY: ${INFINIDYSK_ADMIN_API_KEY:?run just init first}
       INFINIDYSK__SAB__API_KEY: ${INFINIDYSK_API_KEY:?run just init first}
       INFINIDYSK__SAB__CATEGORIES: '["tv","movies"]'
       INFINIDYSK__NETWORK__PUBLIC_URL: "http://infinidysk:3000"
-      INFINIDYSK__IMPORTS__STRATEGY: "strm"
-      INFINIDYSK__IMPORTS__STRM_DIR: "/mnt/usenet/completed-downloads"
+      INFINIDYSK__IMPORTS__STRATEGY: "symlinks"
       INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/usenet/library"}]'
+    devices:
+      - /dev/fuse:/dev/fuse
     volumes:
       - ../../data/infinidysk:/config
-      - ../../data/usenet:/mnt/usenet
+      - ../../data/media:/mnt/usenet:rshared
+      - /mnt/infinidysk:/mnt/infinidysk:rshared
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.infinidysk.entrypoints=${INFINIDYSK_ENTRYPOINTS:-https-tailnet}"

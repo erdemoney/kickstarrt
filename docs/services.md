@@ -16,7 +16,7 @@ services. For general application usage, each page points to the official docume
 | [Jellyfin](services/jellyfin) | Playback and library management |
 | [Seerr](services/seerr) | User requests |
 | [Maintainerr](services/maintainerr) | Rule-based library cleanup |
-| [InfiniDysk](services/infinidysk) | Usenet download gateway and `.strm` streaming |
+| [InfiniDysk](services/infinidysk) | Usenet streaming gateway and FUSE-backed library symlinks |
 | [Radarr](services/radarr) | Movie management |
 | [Sonarr](services/sonarr) | Series management |
 | [Prowlarr](services/prowlarr) | Indexer management and application sync |
