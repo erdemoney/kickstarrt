@@ -81,8 +81,10 @@ same playback policy:
 - Anime WEB releases that identify as HDTV are folded into the WEB tiers.
 - DVD is enabled below WEB 480p and above SDTV as a fallback for older DVD-only anime.
 - SeaDex anime BD/Web release-group tiers determine preference.
-- Explicit `Dual Audio` title tags and Sonarr-detected English + Japanese languages each add `+50`;
-  releases matching both receive `+100`.
+- Explicit `Dual Audio` title tags add `+50`; Sonarr-detected English and Japanese release
+  languages each add `+50`, so a release parsed as both receives `+100` from the language rules.
+  These language signals come from release metadata; they do not verify the media's actual audio
+  tracks.
 - Anime releases tagged `Hi10`/`Hi10P` are rejected to avoid H.264 High 10 transcodes. The rule
   matches those release-title tags; ordinary H.264 and HEVC (including 10-bit HEVC) remain eligible.
 - **Unknown** is the final fallback for releases Sonarr cannot classify; subsequent searches can

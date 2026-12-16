@@ -231,12 +231,16 @@ sonarr:
       # don't reject generic 10-bit releases, which include HEVC.
       - trash_ids: [kickstarrt-sonarr-hi10]
         assign_scores_to: [{ name: Direct Play (Anime), score: -10000 }]
-      # The TRaSH format catches explicit "Dual Audio" title tags. A local
-      # language format below separately catches releases Sonarr identifies as
-      # both English and Japanese. Each is +50; if both match they add together.
+      # The TRaSH format gives a modest bonus to explicit "Dual Audio" title
+      # tags. These local language formats score Sonarr's parsed release
+      # languages independently: English and Japanese each add +50, so a
+      # release parsed as both gets +100. This is release metadata, not a probe
+      # of the media's actual audio tracks.
       - trash_ids: [418f50b10f1907201b6cfdf881f467b7] # Anime Dual Audio (tie-breaker only)
         assign_scores_to: [{ name: Direct Play (Anime), score: 50 }]
-      - trash_ids: [kickstarrt-sonarr-anime-dual-audio-languages]
+      - trash_ids: [kickstarrt-sonarr-anime-english-language]
+        assign_scores_to: [{ name: Direct Play (Anime), score: 50 }]
+      - trash_ids: [kickstarrt-sonarr-anime-japanese-language]
         assign_scores_to: [{ name: Direct Play (Anime), score: 50 }]
 
       # --- HDR: direct-plays on HDR clients (SDR-only household? zero these) ---
