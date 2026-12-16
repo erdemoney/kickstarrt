@@ -8,7 +8,7 @@ nav_order: 1
 
 This is a streaming stack: the host holds configuration, application state, and small library
 pointers, not the media itself. The repo's `data/` directory contains Traefik configuration,
-application state, and `data/media` (library symlinks, subtitles, and completed-download staging).
+application state, and `data/media` (library symlinks and subtitles).
 The FUSE mount at `/mnt/infinidysk/mount` is outside the repo; the actual media remains on the
 Usenet provider.
 

@@ -21,8 +21,7 @@ For each one, choose the matching folder:
 ```
 
 Save each library, then scan. The shared bind is mounted at the same path in Jellyfin and the *arrs,
-so no path mapping is needed. Do not add `/mnt/usenet/completed-downloads`; that is InfiniDysk's
-staging area, not library content.
+so no path mapping is needed.
 
 The library entries are symlinks into InfiniDysk's FUSE mount at `/mnt/infinidysk/mount`. Compose
 propagates the mount into Jellyfin; keep that mount path unchanged in the container.

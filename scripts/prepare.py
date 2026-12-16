@@ -133,7 +133,6 @@ def main() -> int:
                     "library",
                     "library/shows",
                     "library/movies",
-                    "completed-downloads",
                 )
             ]
             + [Path("/mnt/infinidysk"), Path("/mnt/infinidysk/mount")],

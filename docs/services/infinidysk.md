@@ -66,11 +66,10 @@ add no provider capacity.
 library paths therefore stay unchanged. It also prepares the dedicated host mount parent
 `/mnt/infinidysk`, outside the project backup tree.
 
-Three path invariants matter: the completed-download directory must be mounted at the same absolute
-path inside Sonarr and Radarr; it and the library roots must share a filesystem so imports can be
-renamed; and every app following a library symlink must see `/mnt/infinidysk/mount` at that same
-container path. Compose keeps the library at `/mnt/usenet` and propagates the FUSE mount to Jellyfin
-and the Arrs without host-published ports.
+Two path invariants matter: Sonarr and Radarr must see InfiniDysk's `completed-symlinks` directory
+at the same container path InfiniDysk reports, and every app following a library symlink must see
+`/mnt/infinidysk/mount` at that same path. Compose keeps the library at `/mnt/usenet` and propagates
+the FUSE mount to Jellyfin and the Arrs without host-published ports.
 
 ## Import strategy
 
