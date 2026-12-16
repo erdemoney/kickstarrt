@@ -18,9 +18,9 @@ Back up the repository working tree: `stacks/*/.env` contains secrets and `data/
 configuration, application databases, and the library pointers. The `just` recipes run
 [restic](https://restic.net) in a container, with Cloudflare R2 as the documented backend.
 
-The backup deliberately skips large rebuildable data: Jellyfin's `cache/`, transcodes, and trickplay
-images, Recyclarr's cloned trash-guides and config-template git trees, and per-app `log/`, `logs/`,
-and `cache/` directories. Databases, settings, the library pointers under `data/media`, images, and
+The backup deliberately skips large rebuildable data, including Jellyfin's `cache/` and transcodes,
+Recyclarr's cloned trash-guides and config-template git trees, and per-app `log/`, `logs/`, and
+`cache/` directories. Databases, settings, the library pointers under `data/media`, images, and
 `stacks/*/.env` are still included.
 This keeps the nightly read small and keeps the host's single block volume from being saturated by
 a full-tree scan.
