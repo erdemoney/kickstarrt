@@ -63,18 +63,17 @@ The web app works on most devices, but a dedicated app usually provides a better
 library uses filesystem symlinks, so standard Jellyfin clients can browse and download media. A
 client download fetches the full file through InfiniDysk and counts against your Usenet transfer
 allowance.
-For Apple TV and iOS, **[JellySee](https://apps.apple.com/us/app/jellysee/id6748783768)** is a
-recommended client.
 
-- **Official Jellyfin apps** for Android, Android TV/Google TV, iPhone, iPad, Apple TV, and desktop
-  computers
-- **Samsung Tizen** app for compatible Samsung smart TVs
-- **Swiftfin** for iPhone, iPad, and Apple TV
-- **Kodi with the Jellyfin add-on** for devices where Kodi is already installed
+Recommended clients:
 
-App availability can vary by device and app store. See the [Jellyfin clients page](https://jellyfin.org/downloads/clients/)
-for the latest options. When an app asks for the server address, use the Jellyfin link provided by
-your administrator.
+- **Apple devices, if you're happy to use a paid app:** [JellySee](https://apps.apple.com/us/app/jellysee/id6748783768).
+- **Other devices, or if you want a free app:** [Moonfin](https://moonfin.io/), a free client available
+  across many platforms. Moonfin is also an option on Apple devices.
+
+If neither fits your device, try an official Jellyfin app, Samsung's Tizen app, or Kodi with the
+Jellyfin add-on. Availability varies by device and app store; see the
+[Jellyfin clients page](https://jellyfin.org/downloads/clients/) for more options. When an app asks
+for the server address, use the Jellyfin link provided by your administrator.
 
 ## If something does not work
 
