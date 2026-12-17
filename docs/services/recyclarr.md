@@ -35,7 +35,7 @@ optimizes for files clients can play without video re-encoding:
   per-quality file-size limit is shared by all profiles in each Arr instance to accommodate slower
   streaming connections; it does not cap instantaneous bitrate or re-encode media.
 - Radarr keeps 4K HEVC eligible while rejecting 720p/1080p x265; UHD releases commonly use HEVC.
-  Sonarr keeps HEVC eligible, with the anime-specific Hi10 title rule described below.
+  Sonarr keeps HEVC eligible.
 - Audio is not penalized because audio transcoding is comparatively inexpensive.
 - Radarr and Sonarr use TRaSH naming formats with quality/release metadata in filenames and
   Jellyfin-compatible TMDb/TVDb IDs in movie/series folders.
@@ -85,8 +85,6 @@ same playback policy:
   languages each add `+50`, so a release parsed as both receives `+100` from the language rules.
   These language signals come from release metadata; they do not verify the media's actual audio
   tracks.
-- Anime releases tagged `Hi10`/`Hi10P` are rejected to avoid H.264 High 10 transcodes. The rule
-  matches those release-title tags; ordinary H.264 and HEVC (including 10-bit HEVC) remain eligible.
 - **Unknown** is the final fallback for releases Sonarr cannot classify; subsequent searches can
   still upgrade them toward the profile ceiling.
 - Raw, anime-specific LQ-group, dubs-only, and French-only releases are rejected for this household.
