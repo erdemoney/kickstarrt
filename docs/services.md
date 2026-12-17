@@ -31,5 +31,11 @@ services. For general application usage, each page points to the official docume
 | [CrowdSec](services/crowdsec) | Edge detection and blocking |
 | [CoreDNS](services/coredns) | Tailnet split-DNS resolver |
 
+## Monitoring
+
+| Service | Role |
+| --- | --- |
+| [Uptime Kuma](services/uptime-kuma) | Container health and service-availability alerts |
+
 The Usenet provider and recommended indexers are covered in [Providers](providers); add indexers
 through [Prowlarr](services/prowlarr).

@@ -159,12 +159,12 @@ type `?` for a short explanation, an example, and the relevant documentation ref
   init detects the drift and asks before updating it. Update the Tailscale DNS nameserver too.
 - `TIMEZONE` is prompted with the timezone resolved from host `/etc/localtime` as its default.
   It is passed as `TZ` across the containers. If the host timezone later changes, init detects the
-  drift and offers to update both stack `.env`s.
+  drift and offers to update participating stack `.env`s.
 - `PUBLIC_BIND` is detected from the default route; if it later differs, init asks before
   changing it. On Oracle Cloud this can be the private VCN/VNIC address, not the public address.
 - `CROWDSEC_BOUNCER_API_KEY` is generated for you (random 32-byte key).
-- `DOMAIN` is prompted once and synced to every stack; each `SUB_DOMAIN_*` is filled with
-  the app name as its default and can be edited in the `.env` files later.
+- `DOMAIN` is prompted once and synced to every participating stack. Service subdomains default
+  to their app names in Compose; set a `SUB_DOMAIN_*` value in the relevant `.env` to override it.
 - `ENV_PUID`/`ENV_PGID` use the running user's uid/gid, so container files match your user
   (fallback `1000` if you run as root). If an existing installation uses different IDs, init
   reports the mismatch and keeps them; `just init --force` can explicitly replace them.

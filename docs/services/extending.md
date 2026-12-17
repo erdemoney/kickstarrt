@@ -18,6 +18,11 @@ included by `just up`, `just validate`, and the CI Compose check.
 For a separate concern, create another stack under `stacks/<name>/compose.yaml`, then add the
 stack name to `stacks/manifest.txt`. The lifecycle commands, health checks, and CI Compose check
 read that manifest automatically.
+`just init` also discovers env-managed stacks from the manifest and creates a private `.env` when
+the stack has an `.env.example`. Shared `DOMAIN` and `TIMEZONE` values are synchronized for stack
+env files that declare those keys in their template; add them to opt in. Service-specific
+subdomains use Compose fallbacks and can be overridden with `SUB_DOMAIN_*` values. `just init`
+validates non-empty overrides; keep service-specific credentials explicitly configured there.
 Use the same external network declaration:
 
 ```yaml

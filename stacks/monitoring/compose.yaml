@@ -1,0 +1,54 @@
+x-base: &base
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 512
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
+    <<: *base
+    environment:
+      TZ: ${TIMEZONE:-Etc/UTC}
+      PUID: ${ENV_PUID:-1000}
+      PGID: ${ENV_PGID:-1000}
+    volumes:
+      - ../../data/uptime-kuma:/app/data
+    expose:
+      - "3001"
+    networks:
+      - internal
+      - docker-monitor
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=internal"
+      - "traefik.http.routers.uptime-kuma.entrypoints=https-tailnet"
+      - "traefik.http.routers.uptime-kuma.rule=Host(`${SUB_DOMAIN_UPTIME_KUMA:-status}.${DOMAIN:?run just init first}`)"
+      - "traefik.http.routers.uptime-kuma.tls=true"
+      - "traefik.http.services.uptime-kuma.loadbalancer.server.port=3001"
+
+  docker-socket-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:3.4
+    container_name: docker-socket-proxy
+    <<: *base
+    cap_drop:
+      - ALL
+    environment:
+      CONTAINERS: "1"
+      EVENTS: "0"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    expose:
+      - "2375"
+    networks:
+      - docker-monitor
+
+networks:
+  internal:
+    name: internal
+    external: true
+  docker-monitor:
+    name: monitoring-docker
+    internal: true

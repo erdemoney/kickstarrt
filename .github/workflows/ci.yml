@@ -35,7 +35,6 @@ jobs:
           export TIMEZONE=Etc/UTC
           export TAILNET_IP=127.0.0.1
           export PUBLIC_BIND=127.0.0.1
-          export SUB_DOMAIN_RECYCLARR=recyclarr
           export RECYCLARR_API_KEY=example
           export INFINIDYSK_ADMIN_API_KEY=example
           export INFINIDYSK_API_KEY=example

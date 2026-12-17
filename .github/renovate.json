@@ -50,8 +50,8 @@
     },
     {
       "automerge": false,
-      "groupName": "media-stack minor/patch",
-      "groupSlug": "media-stack-minor-patch",
+      "groupName": "container minor/patch",
+      "groupSlug": "container-minor-patch",
       "labels": [
         "renovate",
         "minor/patch"
@@ -67,8 +67,8 @@
     },
     {
       "automerge": false,
-      "groupName": "media-stack major",
-      "groupSlug": "media-stack-major",
+      "groupName": "container major",
+      "groupSlug": "container-major",
       "labels": [
         "renovate",
         "major"

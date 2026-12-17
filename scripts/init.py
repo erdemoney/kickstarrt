@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import (
@@ -27,12 +27,50 @@ from .common import (
     validate_hostname,
     validate_subdomain,
 )
+from .stacks import stack_names
 
 
-TRAEFIK_ENV = ROOT / "stacks" / "traefik" / ".env"
-MEDIA_ENV = ROOT / "stacks" / "media-server" / ".env"
 RESTIC_ENV = ROOT / ".env.restic"
 HUNT_ENV = ROOT / ".env.hunt"
+
+
+def load_stack_envs() -> dict[str, EnvFile]:
+    """Create and load private env files for manifest stacks with templates."""
+    envs = {}
+    for stack in stack_names():
+        directory = ROOT / "stacks" / stack
+        example = directory / ".env.example"
+        if not example.is_file():
+            continue
+        destination = directory / ".env"
+        create_env(example, destination)
+        envs[stack] = EnvFile(destination)
+    return envs
+
+
+def require_stack_env(envs: dict[str, EnvFile], stack: str) -> EnvFile:
+    try:
+        return envs[stack]
+    except KeyError as exc:
+        raise ScriptError(
+            f"stack {stack!r} needs stacks/{stack}/.env.example for `just init`"
+        ) from exc
+
+
+def stack_envs_with_key(envs: dict[str, EnvFile], key: str) -> list[EnvFile]:
+    """Select stack env files whose template declares a shared setting."""
+    return [
+        env
+        for env in envs.values()
+        if EnvFile(env.path.with_name(".env.example")).contains(key)
+    ]
+
+
+def configure_domain(envs: Sequence[EnvFile], domain: str, changes: list[str]) -> None:
+    """Keep the domain consistent across env files that declare DOMAIN."""
+    for env in envs:
+        if env.set("DOMAIN", domain):
+            changes.append("DOMAIN")
 
 
 @dataclass(frozen=True)
@@ -250,15 +288,21 @@ def configure_recyclarr(media: EnvFile, changes: list[str]) -> None:
         changes.append("Recyclarr API key")
 
 
-def configure_timezone(traefik: EnvFile, media: EnvFile, changes: list[str]) -> None:
-    """Keep both stacks on one timezone, defaulted from the host."""
-    configured = {
-        value for value in (traefik.get("TIMEZONE"), media.get("TIMEZONE")) if value
-    }
+def configure_timezone(envs: Sequence[EnvFile], changes: list[str]) -> None:
+    """Keep env files that declare TIMEZONE on one host-defaulted timezone."""
+    if not envs:
+        return
+
+    configured = {env.get("TIMEZONE") for env in envs if env.get("TIMEZONE")}
     if len(configured) > 1:
+        locations = ", ".join(
+            f"{env.path.relative_to(ROOT)}={env.get('TIMEZONE')}"
+            for env in envs
+            if env.get("TIMEZONE")
+        )
         raise ScriptError(
-            "TIMEZONE differs between stacks/traefik/.env and "
-            "stacks/media-server/.env; make them match before running just init"
+            f"TIMEZONE differs across stack env files ({locations}); "
+            "make them match before running just init"
         )
 
     detected = detect_timezone()
@@ -277,9 +321,21 @@ def configure_timezone(traefik: EnvFile, media: EnvFile, changes: list[str]) -> 
         if confirm("Update TIMEZONE to the detected timezone?", True):
             timezone = detected
 
-    for env in (traefik, media):
+    for env in envs:
         if env.set("TIMEZONE", timezone):
             changes.append("TIMEZONE")
+
+
+def configure_subdomains(envs: dict[str, EnvFile], changes: list[str]) -> None:
+    """Validate non-empty subdomain overrides declared by stack templates."""
+    for env in envs.values():
+        template = EnvFile(env.path.with_name(".env.example"))
+        for key in template.keys("SUB_DOMAIN_"):
+            value = env.get(key)
+            if value:
+                value = validate_subdomain(value, key)
+                if env.set(key, value):
+                    changes.append(key)
 
 
 def detected_ids() -> tuple[str, str]:
@@ -352,12 +408,11 @@ def hash_dashboard_password(user: str, password: str) -> str:
 
 
 def configure_env(force: bool) -> list[str]:
-    create_env(TRAEFIK_ENV.with_name(".env.example"), TRAEFIK_ENV)
-    create_env(MEDIA_ENV.with_name(".env.example"), MEDIA_ENV)
+    stack_envs = load_stack_envs()
+    traefik = require_stack_env(stack_envs, "traefik")
+    media = require_stack_env(stack_envs, "media-server")
     create_env(ROOT / ".env.restic.example", RESTIC_ENV)
     create_env(ROOT / ".env.hunt.example", HUNT_ENV)
-    traefik = EnvFile(TRAEFIK_ENV)
-    media = EnvFile(MEDIA_ENV)
     restic = EnvFile(RESTIC_ENV)
     changes: list[str] = []
 
@@ -376,11 +431,8 @@ def configure_env(force: bool) -> list[str]:
                 domain,
                 validator=lambda value: validate_hostname(value, "domain"),
             )
-    for env in (traefik, media):
-        if env.set("DOMAIN", domain):
-            changes.append("DOMAIN")
-
-    configure_timezone(traefik, media, changes)
+    configure_domain(stack_envs_with_key(stack_envs, "DOMAIN"), domain, changes)
+    configure_timezone(stack_envs_with_key(stack_envs, "TIMEZONE"), changes)
 
     tailnet = traefik.get("TAILNET_IP")
     detected_tailnet = detect_tailscale()
@@ -443,25 +495,7 @@ def configure_env(force: bool) -> list[str]:
         traefik.set("CROWDSEC_BOUNCER_API_KEY", secrets.token_hex(32))
         changes.append("CROWDSEC_BOUNCER_API_KEY")
 
-    for key, default in (("SUB_DOMAIN_TRAEFIK", "traefik"),):
-        value = validate_subdomain(traefik.get(key) or default, key)
-        if traefik.set(key, value):
-            changes.append(key)
-    for app in (
-        "jellyfin",
-        "seerr",
-        "maintainerr",
-        "radarr",
-        "sonarr",
-        "prowlarr",
-        "recyclarr",
-        "bazarr",
-        "infinidysk",
-    ):
-        key = f"SUB_DOMAIN_{app.upper()}"
-        value = validate_subdomain(media.get(key) or app, key)
-        if media.set(key, value):
-            changes.append(key)
+    configure_subdomains(stack_envs, changes)
 
     detected_uid, detected_gid = detected_ids()
     configured_uid = media.get("ENV_PUID")
@@ -538,8 +572,8 @@ def configure_env(force: bool) -> list[str]:
             restic.write()
             changes.append("restic configuration")
 
-    traefik.write()
-    media.write()
+    for env in stack_envs.values():
+        env.write()
     return changes
 
 
