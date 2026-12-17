@@ -25,19 +25,23 @@ keeps nothing on disk**, automatic TLS, and edge security — as code, on a VPS.
 ## Architecture
 
 ```
-Internet                                      Tailnet
-    |                                             |
-VPS public IP:443                       Tailscale -> VPS tailnet IP:443
-    |                                             |
-    +-------------------+-------------------------+
-                        |
-                  Traefik <----> CrowdSec
-                        |
-               +--------+---------+
-               |                  |
-        Public routers      Tailnet-only routers
-        Jellyfin, Seerr     Admin panels
-         (opt-in)           (Radarr, Sonarr, etc.)
+ Internet                                                   Tailnet
+    │                                                          │
+Public IP:443                                         Tailscale → Tailnet IP:443
+    │                                                          │
+    └──────────────────────┐              ┌────────────────────┘
+                           ▼              ▼
+                    ┌────────────────────────┐
+                    │         TRAEFIK        │──── CrowdSec
+                    └────────────┬───────────┘
+                                 │
+                    ┌────────────┴────────────┐
+                    ▼                         ▼
+             ┌───────────────┐         ┌────────────────┐
+             │ Public routes │         │ Tailnet-only   │
+             │ Jellyfin      │         │ Admin panels   │
+             │ Seerr (opt-in)│         │ Radarr, Sonarr…│
+             └───────────────┘         └────────────────┘
 ```
 
 **The media loop:** Prowlarr finds Usenet releases → Sonarr/Radarr send them to InfiniDysk → it
