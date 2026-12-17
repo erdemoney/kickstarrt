@@ -29,8 +29,8 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | `just wire` | Reconcile app integrations through APIs; use `--dry-run` to preview. |
 | `just dns` | Print the Tailscale split-DNS resolver setup (see [Tailscale](tailscale)). |
 | `just networks` | Create the shared `internal` network; supports `--dry-run`. |
-| `just public enable <svc>` / `just public disable <svc>` | Change a service's public Traefik router, without changing DNS or firewall rules. |
-| `just public status` | Show which services are tailnet-only or also routed publicly. |
+| `just public enable <svc>` / `just public disable <svc>` | Change a user-facing service's public Traefik router, without changing DNS or firewall rules. |
+| `just public status` | Show whether Jellyfin and Seerr are tailnet-only or also routed publicly. |
 
 The deployable stack inventory lives in `stacks/manifest.txt`. Add a stack there only after its
 Compose file and configuration are ready; lifecycle commands, health checks, and CI then include it.

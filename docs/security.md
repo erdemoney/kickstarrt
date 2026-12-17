@@ -12,13 +12,14 @@ CrowdSec at the edge, and authentication in each application.
 ## Private administration, selective public access
 
 Tailscale is the private route for SSH, DNS, the Traefik dashboard, and management panels. These
-services are bound to the tailnet address and have no public routers. Application logins still
-matter: a tailnet connection does not replace each service's own authentication. Maintainerr has no
-built-in login, so it is restricted to tailnet access and must not be published directly.
+services are bound to the tailnet address and have no public routers. Some panels do not provide
+application authentication, so tailnet access is their access gate; where app logins exist, keep
+them enabled as an additional layer.
 
-Jellyfin and Seerr can be published when needed, but their public routers are disabled by default.
-Enabling a router, adding its DNS record, and opening the firewall are separate, deliberate steps.
-Cloudflare provides DNS and certificate validation; public traffic goes directly to the VPS.
+Only Jellyfin and Seerr can be published, when needed; their public routers are disabled by default.
+Admin panels such as Radarr, Sonarr, Prowlarr, Bazarr, and InfiniDysk are always tailnet-only.
+Enabling an eligible router, adding its DNS record, and opening the firewall are separate, deliberate
+steps. Cloudflare provides DNS and certificate validation; public traffic goes directly to the VPS.
 
 ## What protects incoming traffic
 

@@ -18,7 +18,8 @@ Cloudflare provides DNS and the DNS-01 certificate challenge; it does not proxy 
 only redirects HTTP to HTTPS. See [Cloudflare](../cloudflare) for DNS setup and the
 [FAQ](../faq#why-cant-i-proxy-media-through-cloudflare) for the DNS-only requirement.
 
-To publish a service, complete its first-run setup and authentication, then:
+Only Jellyfin and Seerr are eligible for public routing. Complete the service's first-run setup and
+authentication, then:
 
 1. Enable its Traefik router: `just public enable <service>`.
 2. Add a DNS-only A record for `<service>.<DOMAIN>` following [Cloudflare's instructions](../cloudflare#public-dns-records).

@@ -45,22 +45,23 @@ Let's Encrypt no longer stores account email addresses or sends certificate expi
 ## Why do the admin panels have no public DNS records?
 
 Radarr, Sonarr, Prowlarr and friends are admin tools — the only people who need them are you,
-and you're on [Tailscale](tailscale), where they resolve by name with the real wildcard cert
-and no extra login: **being on the tailnet is the gate**. That's one fewer public,
-brute-forceable login surface per app.
+and you're on [Tailscale](tailscale), where they resolve by name with the real wildcard cert.
+Some panels have no built-in login, so **being on the tailnet is the access gate**; others retain
+their app authentication as an extra layer. Either way, keeping them private avoids adding public
+admin surfaces.
 
 Honest caveat: Traefik is reachable on the box's *public* IP (that's the point of going
 public), so a determined client can connect there and send a panel's `Host:` header. It
 lands on the public entrypoint, which has **no router for panels** — a 404, not the app.
-Only the tailnet bind serves panels ([Traefik](services/traefik)); every panel
-also keeps its own auth layered on top.
+Only the tailnet bind serves panels ([Traefik](services/traefik)).
 
 ## Why is everything closed until "going public"?
 
 A fresh VPS is scanned within minutes of booting, and an app that's live on the internet
 before its first-run setup is an app with no login — claimable by anyone. So the whole setup
-runs privately over the tailnet. Public routers are opt-in with `just public enable <service>`,
-and `:443` opens only when you separately open the public firewall ports, as the deliberate last step
+runs privately over the tailnet. Jellyfin and Seerr public routers are opt-in with
+`just public enable <service>`, and `:443` opens only when you separately open the public firewall
+ports, as the deliberate last step
 ([Quickstart §12](quickstart#12-go-public-last)).
 
 ## Why does Jellyfin transcode in software (no GPU)?
