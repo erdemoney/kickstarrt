@@ -11,16 +11,11 @@ from .common import EnvFile, ROOT, ScriptError, run
 MEDIA_ENV = ROOT / "stacks" / "media-server" / ".env"
 COMPOSE = ROOT / "stacks" / "media-server" / "compose.yaml"
 
-# Keep this list explicit: enabling a public router is an intentional exposure,
-# not something that should happen for an arbitrary Compose service by accident.
+# Keep this list limited to user-facing services. Admin panels stay tailnet-only,
+# even if an old or manually added *_ENTRYPOINTS variable is present in .env.
 SERVICES = {
     "jellyfin": "JELLYFIN_ENTRYPOINTS",
     "seerr": "SEERR_ENTRYPOINTS",
-    "radarr": "RADARR_ENTRYPOINTS",
-    "sonarr": "SONARR_ENTRYPOINTS",
-    "prowlarr": "PROWLARR_ENTRYPOINTS",
-    "bazarr": "BAZARR_ENTRYPOINTS",
-    "infinidysk": "INFINIDYSK_ENTRYPOINTS",
 }
 PUBLIC_ENTRYPOINTS = "https,https-tailnet"
 

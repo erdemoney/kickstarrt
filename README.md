@@ -72,7 +72,7 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
 - **No full media stored locally** — the library contains small symlinks; media streams from your
   Usenet provider on demand
 - **Automatic TLS** — Traefik issues a `*.DOMAIN` Let's Encrypt wildcard via Cloudflare
-  DNS-01; supported user-facing services can be opted into public HTTPS with
+  DNS-01; Jellyfin and Seerr can be opted into public HTTPS with
   `just public enable <service>`
 - **Layered security** — Tailscale private administration, provider-firewall controls where
   available or host-firewall controls otherwise,
@@ -80,7 +80,8 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
   checks the deployment without changing it
 - **Private admin panels** — Maintainerr, the \*arrs, InfiniDysk and the Traefik dashboard resolve by
   name *only on your tailnet* (CoreDNS + Tailscale split DNS): `https://radarr.<DOMAIN>` from any
-  tailnet device, no public records, no extra login — the tailnet is the gate
+  tailnet device, no public records; tailnet access is the gate, with app authentication retained
+  where available
   ([Tailscale](https://erdemoney.github.io/kickstarrt/tailscale))
 - **Automated upkeep** — Renovate opens dependency PRs and CI validates every change (compose +
   pre-commit + a full secret-history scan)

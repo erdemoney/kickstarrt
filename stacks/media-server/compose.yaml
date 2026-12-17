@@ -110,7 +110,7 @@ services:
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.radarr.entrypoints=${RADARR_ENTRYPOINTS:-https-tailnet}"
+      - "traefik.http.routers.radarr.entrypoints=https-tailnet"
       - "traefik.http.routers.radarr.rule=Host(`${SUB_DOMAIN_RADARR}.${DOMAIN}`)"
       - "traefik.http.routers.radarr.tls=true"
       - "traefik.http.services.radarr.loadbalancer.server.port=7878"
@@ -142,7 +142,7 @@ services:
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.sonarr.entrypoints=${SONARR_ENTRYPOINTS:-https-tailnet}"
+      - "traefik.http.routers.sonarr.entrypoints=https-tailnet"
       - "traefik.http.routers.sonarr.rule=Host(`${SUB_DOMAIN_SONARR}.${DOMAIN}`)"
       - "traefik.http.routers.sonarr.tls=true"
       - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
@@ -169,7 +169,7 @@ services:
       - ../../data/prowlarr:/config
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.prowlarr.entrypoints=${PROWLARR_ENTRYPOINTS:-https-tailnet}"
+      - "traefik.http.routers.prowlarr.entrypoints=https-tailnet"
       - "traefik.http.routers.prowlarr.rule=Host(`${SUB_DOMAIN_PROWLARR}.${DOMAIN}`)"
       - "traefik.http.routers.prowlarr.tls=true"
       - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
@@ -227,7 +227,7 @@ services:
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.bazarr.entrypoints=${BAZARR_ENTRYPOINTS:-https-tailnet}"
+      - "traefik.http.routers.bazarr.entrypoints=https-tailnet"
       - "traefik.http.routers.bazarr.rule=Host(`${SUB_DOMAIN_BAZARR}.${DOMAIN}`)"
       - "traefik.http.routers.bazarr.tls=true"
       - "traefik.http.services.bazarr.loadbalancer.server.port=6767"
@@ -272,7 +272,7 @@ services:
       - /mnt/infinidysk:/mnt/infinidysk:rshared
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.infinidysk.entrypoints=${INFINIDYSK_ENTRYPOINTS:-https-tailnet}"
+      - "traefik.http.routers.infinidysk.entrypoints=https-tailnet"
       - "traefik.http.routers.infinidysk.rule=Host(`${SUB_DOMAIN_INFINIDYSK}.${DOMAIN}`)"
       - "traefik.http.routers.infinidysk.tls=true"
       - "traefik.http.services.infinidysk.loadbalancer.server.port=3000"
