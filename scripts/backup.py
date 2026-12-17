@@ -3,13 +3,15 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 
-from .common import ROOT, ScriptError, run
+from .common import ROOT, ScriptError, capture, run
 
 
 IMAGE = os.environ.get("RESTIC_IMAGE", "restic/restic:0.19.1")
@@ -49,39 +51,39 @@ def require_config() -> None:
     env_value("RESTIC_PASSWORD")
 
 
-def restic(*args: str, repo_mount: str | None = None, read_only: bool = False) -> None:
-    command = [
-        "docker",
-        "run",
-        "--rm",
-        "--env-file",
-        str(ENV_FILE),
-        "-v",
-        "/etc/localtime:/etc/localtime:ro",
-        "-v",
-        CACHE_VOLUME,
-    ]
+def restic_command(
+    *args: str,
+    repo_mount: str | None = None,
+    read_only: bool = False,
+    use_cache: bool = True,
+    read_only_container: bool = False,
+) -> list[str]:
+    command = ["docker", "run", "--rm"]
+    if read_only_container:
+        command.extend(
+            ["--pull=never", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m"]
+        )
+    command.extend(
+        ["--env-file", str(ENV_FILE), "-v", "/etc/localtime:/etc/localtime:ro"]
+    )
+    if use_cache:
+        command.extend(["-v", CACHE_VOLUME])
     if repo_mount:
-        suffix = ":/repo:ro" if read_only else ":/repo"
-        command.extend(["-v", f"{repo_mount}{suffix}"])
+        mount = f"{repo_mount}:/repo{':ro' if read_only else ''}"
+        command.extend(["-v", mount])
     command.extend([IMAGE, *args])
-    run(command, f"restic {' '.join(args)}")
+    return command
+
+
+def restic(*args: str, repo_mount: str | None = None, read_only: bool = False) -> None:
+    run(
+        restic_command(*args, repo_mount=repo_mount, read_only=read_only),
+        f"restic {' '.join(args)}",
+    )
 
 
 def repository_initialized() -> bool:
-    command = [
-        "docker",
-        "run",
-        "--rm",
-        "--env-file",
-        str(ENV_FILE),
-        "-v",
-        "/etc/localtime:/etc/localtime:ro",
-        "-v",
-        CACHE_VOLUME,
-        IMAGE,
-        "snapshots",
-    ]
+    command = restic_command("snapshots")
     try:
         result = subprocess.run(command, capture_output=True, text=True, check=False)
     except OSError as exc:
@@ -141,6 +143,39 @@ def backup_list() -> None:
 def backup_check() -> None:
     require_config()
     restic("check")
+
+
+def latest_snapshot_time() -> datetime | None:
+    """Return the newest snapshot timestamp without changing the repo or local cache."""
+    require_config()
+    command = restic_command(
+        "--no-cache",
+        "--no-lock",
+        "--json",
+        "snapshots",
+        "--latest",
+        "1",
+        use_cache=False,
+        read_only_container=True,
+    )
+    try:
+        snapshots = json.loads(
+            capture(command, "Restic snapshot query", timeout=45)
+        )
+        if not snapshots:
+            return None
+        # Restic's --latest applies per host and path, so select the newest across
+        # the resulting groups rather than assuming the first result is newest.
+        times = [
+            datetime.fromisoformat(snapshot["time"].replace("Z", "+00:00"))
+            for snapshot in snapshots
+        ]
+        return max(times)
+    except (ScriptError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ScriptError(
+            "Restic snapshot query failed or returned invalid data; "
+            "try `just backup-list` for details"
+        ) from exc
 
 
 def backup_prune() -> None:

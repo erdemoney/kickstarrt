@@ -15,11 +15,10 @@ side mirror of the local pre-commit workflow.
 `.github/workflows/ci.yml` runs on every push to `main`, every pull request, and manual
 dispatches:
 
-| Job        | Check                                         | Fails on                                         |
-| ---------- | --------------------------------------------- | ------------------------------------------------ |
-| `lint`     | `check-yaml` (pre-commit)                     | malformed YAML (unsafe tags allowed)             |
-| `lint`     | `check-json` (pre-commit)                     | malformed JSON                                   |
-| `lint`     | `docker compose config -q` per stack          | a compose file that doesn't parse                |
+| Job        | Check | Fails on |
+| ---------- | ----- | -------- |
+| `lint`     | All pre-commit hooks (`--all-files`) | YAML/JSON, formatting and repository-hygiene issues, ShellCheck/Ruff findings, or staged-secret findings |
+| `lint`     | `docker compose config -q` per stack | a Compose file that doesn't parse |
 | `gitleaks` | `gitleaks/gitleaks-action` (`fetch-depth: 0`) | a secret / API key committed anywhere in history |
 
 The checks reuse the exact hooks from `.pre-commit-config.yaml`, so what's enforced locally is

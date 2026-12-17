@@ -6,9 +6,8 @@ nav_order: 1
 # kickstArrt
 
 A public-IP media stack run through Docker on a VPS, with a single GitHub repo as the source
-of truth for compose files, configs that live in code, and all setup/ops documentation. This
-It uses direct Traefik `:443` ingress (Cloudflare is DNS-only) and is designed for CPU-only VPS
-hosts.
+of truth for compose files, configs that live in code, and all setup/ops documentation. It uses
+direct Traefik `:443` ingress (Cloudflare is DNS-only) and is designed for CPU-only VPS hosts.
 
 ```text
            Internet                                                     Tailnet

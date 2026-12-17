@@ -21,7 +21,7 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | `just maintenance-run` | Fast-forward Git, update all stacks, then run health checks. |
 | `just maintenance-schedule` | Install the overnight maintenance timer (default: 03:00 host-local time). |
 | `just maintenance-status` / `just maintenance-unschedule` | Inspect or remove the maintenance timer. |
-| `just health` | Read-only host, firewall, DNS, and container health panel (with color-coded OK/WARN/FAIL status and disk/load/memory/IO-pressure checks). |
+| `just health` | Read-only host, firewall, DNS, container, InfiniDysk FUSE-mount, and Restic-backup health panel (with disk/load/memory/IO-pressure checks). |
 | `just logs <stack>` / `just logs-svc <svc>` | Tail logs for a stack or service. |
 | `just restart <stack>` | Restart a stack. |
 | `just validate` | Run `docker compose config -q` on every stack without writing `.env` files. |

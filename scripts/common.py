@@ -157,9 +157,15 @@ def run(
     return result
 
 
-def capture(command: Sequence[str], label: str) -> str:
+def capture(
+    command: Sequence[str], label: str, *, timeout: float | None = None
+) -> str:
     try:
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        result = subprocess.run(
+            command, capture_output=True, text=True, check=False, timeout=timeout
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ScriptError(f"{label} timed out") from exc
     except OSError as exc:
         raise ScriptError(f"could not run {label}: {exc}") from exc
     if result.returncode:
