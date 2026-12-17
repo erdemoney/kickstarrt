@@ -157,9 +157,7 @@ def run(
     return result
 
 
-def capture(
-    command: Sequence[str], label: str, *, timeout: float | None = None
-) -> str:
+def capture(command: Sequence[str], label: str, *, timeout: float | None = None) -> str:
     try:
         result = subprocess.run(
             command, capture_output=True, text=True, check=False, timeout=timeout

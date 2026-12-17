@@ -159,9 +159,7 @@ def latest_snapshot_time() -> datetime | None:
         read_only_container=True,
     )
     try:
-        snapshots = json.loads(
-            capture(command, "Restic snapshot query", timeout=45)
-        )
+        snapshots = json.loads(capture(command, "Restic snapshot query", timeout=45))
         if not snapshots:
             return None
         # Restic's --latest applies per host and path, so select the newest across
