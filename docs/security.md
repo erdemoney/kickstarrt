@@ -34,8 +34,8 @@ Cloudflare provides DNS and certificate validation; public traffic goes directly
 
 Keep credentials in private, ignored configuration files and out of Git. Back up the repository
 and application state with encrypted Restic backups, and use the read-only `just health` check
-after setup or significant host and stack changes. It reports the status of key network,
-container, and CrowdSec components.
+after setup or significant host and stack changes. It checks key network and container components,
+the InfiniDysk FUSE mount, and (when configured) Restic snapshot freshness.
 
 For operational details, see [Tailscale](tailscale), [Traefik](services/traefik),
 [CrowdSec](services/crowdsec), [Maintenance](maintenance), and [Backups](maintenance/backups).

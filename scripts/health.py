@@ -8,9 +8,11 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
-from .common import ROOT, ScriptError, capture
+from .backup import ENV_FILE as RESTIC_ENV_FILE, latest_snapshot_time
+from .common import EnvFile, ROOT, ScriptError, capture
 from .stacks import stack_names
 
 
@@ -30,6 +32,7 @@ IO_SOME_WARN_AVG10 = 30.0
 IO_SOME_FAIL_AVG10 = 60.0
 IO_FULL_WARN_AVG10 = 10.0
 IO_FULL_FAIL_AVG10 = 25.0
+BACKUP_MAX_AGE_HOURS = 36
 
 
 def command_output(command: tuple[str, ...]) -> tuple[bool, str]:
@@ -130,6 +133,91 @@ def check_host_firewall(results: list[tuple[str, str, str]]) -> None:
         results,
         success_detail="configured",
     )
+
+
+def check_fuse_mount(results: list[tuple[str, str, str]]) -> None:
+    """Check that Jellyfin sees the propagated InfiniDysk FUSE mount."""
+    mounted, _ = command_output(
+        (
+            "docker",
+            "exec",
+            "jellyfin",
+            "sh",
+            "-c",
+            "grep -Eq ' /mnt/infinidysk/mount .* - fuse[^ ]* ' /proc/self/mountinfo",
+        )
+    )
+    results.append(
+        (
+            "InfiniDysk FUSE",
+            OK if mounted else FAIL,
+            "mounted and visible in Jellyfin" if mounted else "not mounted in Jellyfin",
+        )
+    )
+
+
+def _format_age(seconds: float) -> str:
+    hours = max(1, int((seconds + 3599) // 3600))
+    if hours >= 24:
+        return f"{hours // 24}d {hours % 24}h"
+    return f"{hours}h"
+
+
+def check_backup(results: list[tuple[str, str, str]]) -> None:
+    """Report Restic snapshot freshness when backups have been configured."""
+    env = EnvFile(RESTIC_ENV_FILE)
+    if not env.get("RESTIC_REPOSITORY") or not env.get("RESTIC_PASSWORD"):
+        results.append(("Restic backup", WARN, "not configured"))
+        return
+
+    try:
+        max_age_hours = int(
+            env.get("HEALTH_MAX_BACKUP_AGE_HOURS", str(BACKUP_MAX_AGE_HOURS))
+        )
+    except ValueError:
+        results.append(("Restic backup", FAIL, "invalid HEALTH_MAX_BACKUP_AGE_HOURS"))
+        return
+    if not 1 <= max_age_hours <= 87600:
+        results.append(
+            ("Restic backup", FAIL, "HEALTH_MAX_BACKUP_AGE_HOURS must be 1–87600")
+        )
+        return
+
+    try:
+        snapshot_time = latest_snapshot_time()
+    except ScriptError as exc:
+        results.append(("Restic backup", FAIL, str(exc)))
+        return
+    if snapshot_time is None:
+        results.append(("Restic backup", FAIL, "repository has no snapshots"))
+        return
+
+    if snapshot_time.tzinfo is None:
+        snapshot_time = snapshot_time.replace(tzinfo=timezone.utc)
+    snapshot_time = snapshot_time.astimezone(timezone.utc)
+    age_seconds = (datetime.now(timezone.utc) - snapshot_time).total_seconds()
+    if age_seconds < 0:
+        results.append(
+            (
+                "Restic backup",
+                WARN,
+                "latest snapshot timestamp is in the future; check the host clock",
+            )
+        )
+        return
+
+    timestamp = snapshot_time.isoformat(timespec="seconds").replace("+00:00", "Z")
+    age = _format_age(age_seconds)
+    stale = age_seconds > max_age_hours * 3600
+    status = FAIL if stale else OK
+    detail = (
+        f"latest snapshot {timestamp} is {age} old"
+        if stale
+        else f"latest snapshot {timestamp} ({age} old)"
+    )
+    if stale:
+        detail += f" (limit {max_age_hours}h)"
+    results.append(("Restic backup", status, detail))
 
 
 def _format_gib(mib: float) -> str:
@@ -287,11 +375,13 @@ def main(argv: list[str] | None = None) -> int:
 
     check_command("Docker", ("docker", "info"), results, success_detail="available")
     check_host_resources(results)
+    check_fuse_mount(results)
     if not deployment_only:
         check_command(
             "Tailscale", ("tailscale", "ip", "-4"), results, success_detail=None
         )
         check_host_firewall(results)
+        check_backup(results)
         check_command(
             "internal network",
             ("docker", "network", "inspect", "internal"),

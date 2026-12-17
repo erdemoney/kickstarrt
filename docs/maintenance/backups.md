@@ -51,6 +51,8 @@ just backup-schedule   # optional daily systemd timer (backup + prune, 02:00 by 
 
 Alternatively, copy `.env.restic.example` to `.env.restic` and fill in the same values manually.
 The `.env.restic` file is passed to the container with `docker run --env-file`.
+`HEALTH_MAX_BACKUP_AGE_HOURS` controls when `just health` reports the latest snapshot as stale
+(36 hours by default); increase it if backups run less often than daily.
 
 ### Other backends
 
@@ -77,6 +79,11 @@ the provided recipes do not configure those mounts.
 | `just backup-restore [<id>]` | Preview, then restore into the repository working tree (default: latest). |
 | `just backup-schedule [<cal>]` | Install a systemd timer for backup then prune (default: 02:00 daily; requires sudo). |
 | `just backup-unschedule` | Remove the installed backup timer. |
+
+When Restic is configured, `just health` checks that the repository can be queried and reports the
+latest snapshot age. It fails if no snapshot exists, the repository cannot be read, or the snapshot
+is older than `HEALTH_MAX_BACKUP_AGE_HOURS`. If backups are not configured, it reports that as a
+warning. The check is omitted from the post-update deployment health run.
 
 The systemd timer captures output in journald and uses `Persistent=true` to catch up a skipped
 backup. Each run prunes only after a successful backup, keeping snapshots within the configured
