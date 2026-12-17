@@ -20,7 +20,7 @@ repo and brought up with a single command.
 kickst**Arr**t wires together everything a media library needs — **instant Usenet streaming that
 keeps nothing on disk**, automatic TLS, and edge security — as code, on a VPS. Direct Traefik
 `:443` ingress (Cloudflare is DNS-only — no video crosses its network), Tailscale
-+ provider or UFW firewall controls, and no GPU.
+\+ provider or UFW firewall controls, and no GPU.
 
 ## Architecture
 
