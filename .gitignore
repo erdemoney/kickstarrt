@@ -40,7 +40,6 @@ data/recyclarr/configs/*
 data/recyclarr/custom-formats/*
 !data/recyclarr/custom-formats/sonarr/
 data/recyclarr/custom-formats/sonarr/*
-!data/recyclarr/custom-formats/sonarr/hi10.json
 !data/recyclarr/custom-formats/sonarr/anime-english-language.json
 !data/recyclarr/custom-formats/sonarr/anime-japanese-language.json
 # Prowlarr's runtime state (config.xml, DB, logs, downloaded indexer
