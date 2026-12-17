@@ -24,7 +24,7 @@ x-unprivileged: &unprivileged
 
 services:
   jellyfin:
-    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls63
+    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls64
     container_name: jellyfin
     <<: *lsio-init
     depends_on:
@@ -243,7 +243,7 @@ services:
       start_period: 30s
 
   infinidysk:
-    image: ghcr.io/infinidysk/infinidysk-next:v2.2.0
+    image: ghcr.io/infinidysk/infinidysk-next:v2.3.0
     container_name: infinidysk
     <<: *base
     security_opt:
