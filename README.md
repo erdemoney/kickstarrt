@@ -25,26 +25,23 @@ keeps nothing on disk**, automatic TLS, and edge security — as code, on a VPS.
 ## Architecture
 
 ```
-           Internet                                                     Tailnet
-               |                                                           |
-         Cloudflare DNS                                                Tailscale
-               |                                                           |
-      VPS public endpoint                                        VPS tailnet endpoint
-               |                                                           |
-               +-----------------------------+-----------------------------+
-                                             |
-                                             v
-                                          Traefik <----> CrowdSec
-                                             |
-                                             v
-                                 Docker "internal" network
-                               +-----------------------------+
-                               | jellyfin                    |
-                               | seerr      maintainerr      |
-                               | radarr     sonarr           |
-                               | prowlarr   bazarr           |
-                               | recyclarr  infinidysk       |
-                               +-----------------------------+
+ Internet                                                   Tailnet
+    │                                                          │
+Public IP:443                                         Tailscale → Tailnet IP:443
+    │                                                          │
+    └──────────────────────┐              ┌────────────────────┘
+                           ▼              ▼
+                    ┌────────────────────────┐
+                    │         TRAEFIK        │──── CrowdSec
+                    └────────────┬───────────┘
+                                 │
+                    ┌────────────┴────────────┐
+                    ▼                         ▼
+             ┌───────────────┐         ┌────────────────┐
+             │ Public routes │         │ Tailnet-only   │
+             │ Jellyfin      │         │ Admin panels   │
+             │ Seerr (opt-in)│         │ Radarr, Sonarr…│
+             └───────────────┘         └────────────────┘
 ```
 
 **The media loop:** Prowlarr finds Usenet releases → Sonarr/Radarr send them to InfiniDysk → it
