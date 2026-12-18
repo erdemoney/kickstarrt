@@ -81,7 +81,7 @@ sonarr:
           until_quality: Bluray-2160p Remux
           until_score: 10000
         min_format_score: 0 # anything scoring below 0 (the -10000 rejects) is never grabbed
-        min_upgrade_format_score: 10
+        min_upgrade_format_score: 1
         reset_unmatched_scores:
           enabled: true # this file owns the profile: unmanaged CF scores reset to 0
         quality_sort: top
@@ -127,7 +127,7 @@ sonarr:
           until_quality: Bluray-1080p Remux
           until_score: 10000
         min_format_score: -10 # generic LQ groups are a small penalty, not a hard reject
-        min_upgrade_format_score: 10
+        min_upgrade_format_score: 1
         reset_unmatched_scores:
           enabled: true # this file owns the profile: unmanaged CF scores reset to 0
         quality_sort: top
