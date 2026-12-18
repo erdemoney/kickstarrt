@@ -79,8 +79,9 @@ sonarr:
         upgrade:
           allowed: true
           until_quality: Bluray-2160p Remux
+          until_score: 10000
         min_format_score: 0 # anything scoring below 0 (the -10000 rejects) is never grabbed
-        min_upgrade_format_score: 1
+        min_upgrade_format_score: 10
         reset_unmatched_scores:
           enabled: true # this file owns the profile: unmanaged CF scores reset to 0
         quality_sort: top
@@ -124,8 +125,9 @@ sonarr:
           # merged group (Bluray-1080p Remux + Bluray-1080p) = the profile's
           # ceiling, so a good BD encode is never "downgraded" off a remux.
           until_quality: Bluray-1080p Remux
+          until_score: 10000
         min_format_score: -10 # generic LQ groups are a small penalty, not a hard reject
-        min_upgrade_format_score: 1 # quality upgrades are gated only by until_quality
+        min_upgrade_format_score: 10
         reset_unmatched_scores:
           enabled: true # this file owns the profile: unmanaged CF scores reset to 0
         quality_sort: top

@@ -56,6 +56,12 @@ optimizes for files clients can play without video re-encoding:
 The regular-TV minimum format score is `0`; the anime minimum is `-10` to allow generic LQ-group
 releases at a lower rank. `-10000` scores remain hard exclusions.
 
+All three profiles allow score-based upgrades up to a custom-format score of `10000`, even after
+the quality cutoff is met. A candidate must improve the current score by at least `10` points to
+trigger a score-based upgrade. This filters small version/repack score changes while allowing
+meaningful release-group and audio-preference improvements. Quality ordering still takes priority,
+and Arr only acts on releases it encounters during a search.
+
 ### Completion first, then 4K
 
 The quality ladders are completion-first: they run down to **SDTV** (Sonarr) / **DVD-R** (Radarr),
@@ -84,7 +90,8 @@ same playback policy:
 - Explicit `Dual Audio` title tags add `+50`; Sonarr-detected English and Japanese release
   languages each add `+50`, so a release parsed as both receives `+100` from the language rules.
   These language signals come from release metadata; they do not verify the media's actual audio
-  tracks.
+  tracks. With the `10`-point minimum upgrade step, these preferences can trigger score-based
+  upgrades when a qualifying release is found.
 - **Unknown** is the final fallback for releases Sonarr cannot classify; subsequent searches can
   still upgrade them toward the profile ceiling.
 - Raw, anime-specific LQ-group, dubs-only, and French-only releases are rejected for this household.

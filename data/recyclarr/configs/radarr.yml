@@ -60,7 +60,7 @@ radarr:
           until_quality: Remux-2160p
           until_score: 10000
         min_format_score: 0 # anything scoring below 0 (the -10000 rejects) is never grabbed
-        min_upgrade_format_score: 1
+        min_upgrade_format_score: 10
         reset_unmatched_scores:
           enabled: true # this file owns the profile: unmanaged CF scores reset to 0
         quality_sort: top
