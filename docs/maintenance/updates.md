@@ -45,7 +45,7 @@ containers during its scheduled maintenance window.
   onboarded; with no config at a default path and no onboarding PR, it skips the repository as
   `disabled-no-config` and exits 0 — a green run that silently does nothing, with no PRs and no
   dependency dashboard issue.
-- Docker-image minor/patch bumps are grouped into a media-stack PR; Docker major bumps are split
+- Docker-image minor/patch bumps are grouped into a container PR; Docker major bumps are split
   out by dependency (`separateMultipleMajor`). GitHub Actions updates are grouped separately from
   image updates, with major and non-major updates kept separate.
 - Renovate creates PRs as soon as it can push the update branch. There is no dashboard approval

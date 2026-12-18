@@ -58,6 +58,20 @@ class EnvFile:
             value = value[1:-1]
         return value
 
+    def contains(self, key: str) -> bool:
+        """Return whether the file declares a key, even when its value is blank."""
+        prefix = f"{key}="
+        return any(line.rstrip("\n").startswith(prefix) for line in self.lines)
+
+    def keys(self, prefix: str = "") -> tuple[str, ...]:
+        """List declared keys, optionally restricted to a prefix."""
+        keys = []
+        for line in self.lines:
+            key, separator, _ = line.partition("=")
+            if separator and key.startswith(prefix) and key not in keys:
+                keys.append(key)
+        return tuple(keys)
+
     def set(self, key: str, value: str) -> bool:
         """Set all existing occurrences, or append the key, and report changes."""
         if "\n" in value or "\r" in value or "\x00" in value:

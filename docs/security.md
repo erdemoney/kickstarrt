@@ -40,3 +40,5 @@ the InfiniDysk FUSE mount, and (when configured) Restic snapshot freshness.
 
 For operational details, see [Tailscale](tailscale), [Traefik](services/traefik),
 [CrowdSec](services/crowdsec), [Maintenance](maintenance), and [Backups](maintenance/backups).
+Uptime Kuma's Docker access is restricted through a private socket proxy; see
+[Uptime Kuma](services/uptime-kuma) for the remaining Docker API data-exposure considerations.

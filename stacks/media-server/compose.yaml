@@ -43,7 +43,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.jellyfin.entrypoints=${JELLYFIN_ENTRYPOINTS:-https-tailnet}"
-      - "traefik.http.routers.jellyfin.rule=Host(`${SUB_DOMAIN_JELLYFIN}.${DOMAIN}`) || Host(`watch.${DOMAIN}`)"
+      - "traefik.http.routers.jellyfin.rule=Host(`${SUB_DOMAIN_JELLYFIN:-jellyfin}.${DOMAIN:?run just init first}`) || Host(`watch.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.jellyfin.tls=true"
       - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
     healthcheck:
@@ -67,7 +67,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.seerr.entrypoints=${SEERR_ENTRYPOINTS:-https-tailnet}"
-      - "traefik.http.routers.seerr.rule=Host(`${SUB_DOMAIN_SEERR}.${DOMAIN}`) || Host(`requests.${DOMAIN}`)"
+      - "traefik.http.routers.seerr.rule=Host(`${SUB_DOMAIN_SEERR:-seerr}.${DOMAIN:?run just init first}`) || Host(`requests.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.seerr.tls=true"
       - "traefik.http.services.seerr.loadbalancer.server.port=5055"
     healthcheck:
@@ -89,7 +89,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.maintainerr.entrypoints=https-tailnet"
-      - "traefik.http.routers.maintainerr.rule=Host(`${SUB_DOMAIN_MAINTAINERR}.${DOMAIN}`)"
+      - "traefik.http.routers.maintainerr.rule=Host(`${SUB_DOMAIN_MAINTAINERR:-maintainerr}.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.maintainerr.tls=true"
       - "traefik.http.services.maintainerr.loadbalancer.server.port=6246"
 
@@ -111,7 +111,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.radarr.entrypoints=https-tailnet"
-      - "traefik.http.routers.radarr.rule=Host(`${SUB_DOMAIN_RADARR}.${DOMAIN}`)"
+      - "traefik.http.routers.radarr.rule=Host(`${SUB_DOMAIN_RADARR:-radarr}.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.radarr.tls=true"
       - "traefik.http.services.radarr.loadbalancer.server.port=7878"
     healthcheck:
@@ -143,7 +143,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.sonarr.entrypoints=https-tailnet"
-      - "traefik.http.routers.sonarr.rule=Host(`${SUB_DOMAIN_SONARR}.${DOMAIN}`)"
+      - "traefik.http.routers.sonarr.rule=Host(`${SUB_DOMAIN_SONARR:-sonarr}.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.sonarr.tls=true"
       - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
     healthcheck:
@@ -170,7 +170,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.prowlarr.entrypoints=https-tailnet"
-      - "traefik.http.routers.prowlarr.rule=Host(`${SUB_DOMAIN_PROWLARR}.${DOMAIN}`)"
+      - "traefik.http.routers.prowlarr.rule=Host(`${SUB_DOMAIN_PROWLARR:-prowlarr}.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.prowlarr.tls=true"
       - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
     healthcheck:
@@ -206,7 +206,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.recyclarr.entrypoints=https-tailnet"
-      - "traefik.http.routers.recyclarr.rule=Host(`${SUB_DOMAIN_RECYCLARR}.${DOMAIN}`)"
+      - "traefik.http.routers.recyclarr.rule=Host(`${SUB_DOMAIN_RECYCLARR:-recyclarr}.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.recyclarr.tls=true"
       - "traefik.http.services.recyclarr.loadbalancer.server.port=7982"
 
@@ -228,7 +228,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.bazarr.entrypoints=https-tailnet"
-      - "traefik.http.routers.bazarr.rule=Host(`${SUB_DOMAIN_BAZARR}.${DOMAIN}`)"
+      - "traefik.http.routers.bazarr.rule=Host(`${SUB_DOMAIN_BAZARR:-bazarr}.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.bazarr.tls=true"
       - "traefik.http.services.bazarr.loadbalancer.server.port=6767"
     healthcheck:
@@ -273,7 +273,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.infinidysk.entrypoints=https-tailnet"
-      - "traefik.http.routers.infinidysk.rule=Host(`${SUB_DOMAIN_INFINIDYSK}.${DOMAIN}`)"
+      - "traefik.http.routers.infinidysk.rule=Host(`${SUB_DOMAIN_INFINIDYSK:-infinidysk}.${DOMAIN:?run just init first}`)"
       - "traefik.http.routers.infinidysk.tls=true"
       - "traefik.http.services.infinidysk.loadbalancer.server.port=3000"
 
