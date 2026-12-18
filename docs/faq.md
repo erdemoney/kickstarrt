@@ -28,10 +28,19 @@ public IP, there's nothing to hide anyway. See [Cloudflare](cloudflare) for reco
 
 A tunnel's main trick is hiding the origin IP — worthless on a box that owns a static public
 IP and serves DNS-only records anyway. What a tunnel would add, the box already has
-equivalents for: the WAF story is [CrowdSec](security) inside Traefik, and Cloudflare Access
-(SSO in front of apps) would break Jellyfin's TV and mobile clients — they authenticate with
-a device token, not a browser. Serving `:443` directly keeps out one more moving part and one
-more third-party hop.
+equivalents for: the WAF story is [CrowdSec](security) inside Traefik. Serving `:443` directly
+keeps out one more moving part and one more third-party hop.
+
+## Why not put authentication middleware in front of Jellyfin?
+
+Browser-oriented authentication middleware such as Authelia, Authentik, or Cloudflare Access
+typically expects an interactive web login and redirects or browser cookies. Jellyfin's native
+clients—including Apple TV, mobile, and TV apps—authenticate directly with Jellyfin and use
+server-issued tokens rather than following an external browser SSO flow. A separate login gate
+can therefore prevent those clients from connecting.
+
+Instead, Jellyfin handles user authentication itself. Public access is opt-in, and private
+administration uses [Tailscale](tailscale); see the [security overview](security).
 
 ## Why is there no Let's Encrypt account to create?
 
