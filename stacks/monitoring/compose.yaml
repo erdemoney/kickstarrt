@@ -10,7 +10,7 @@ services:
     container_name: uptime-kuma
     <<: *base
     environment:
-      TZ: ${TIMEZONE:-Etc/UTC}
+      TZ: ${TIMEZONE:?run just init first}
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
     volumes:
