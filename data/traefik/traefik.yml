@@ -35,7 +35,7 @@ entryPoints:
 
 providers:
   docker:
-    endpoint: "unix:///var/run/docker.sock"
+    endpoint: "unix:///docker-api/docker.sock"
     exposedByDefault: false
     network: "internal"
   file:

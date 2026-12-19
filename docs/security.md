@@ -40,6 +40,6 @@ the InfiniDysk FUSE mount, and (when configured) Restic snapshot freshness.
 
 For operational details, see [Tailscale](tailscale), [Traefik](services/traefik),
 [CrowdSec](services/crowdsec), [Maintenance](maintenance), and [Backups](maintenance/backups).
-The Beszel agent accesses Docker through a restricted socket proxy over a project-scoped Unix socket
-with no network. See [Beszel](services/beszel) for the remaining Docker API data-exposure
-considerations.
+Traefik and the Beszel agent each access Docker through a restricted socket proxy over a separate
+project-scoped Unix socket with no network. See [Traefik](services/traefik) and [Beszel](services/beszel)
+for the remaining Docker API data-exposure considerations.

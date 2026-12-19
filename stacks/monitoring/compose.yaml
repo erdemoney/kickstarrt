@@ -55,8 +55,8 @@ services:
     depends_on:
       beszel:
         condition: service_healthy
-      docker-socket-proxy:
-        condition: service_started
+      beszel-docker-socket-proxy:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "/agent", "health"]
       interval: 120s
@@ -64,9 +64,9 @@ services:
       retries: 3
       start_period: 10s
 
-  docker-socket-proxy:
+  beszel-docker-socket-proxy:
     image: ghcr.io/tecnativa/docker-socket-proxy:3.4
-    container_name: docker-socket-proxy
+    container_name: beszel-docker-socket-proxy
     <<: *base
     profiles:
       - agent
@@ -81,6 +81,12 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - beszel_docker_api_socket:/docker-api
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /docker-api/docker.sock"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 
 networks:
