@@ -22,13 +22,12 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | `just maintenance-schedule` | Install the overnight maintenance timer (default: 03:00 host-local time). |
 | `just maintenance-status` / `just maintenance-unschedule` | Inspect or remove the maintenance timer. |
 | `just health` | Read-only host, firewall, DNS, container, InfiniDysk FUSE-mount, and Restic-backup health panel (with disk/load/memory/IO-pressure checks). |
-| [Uptime Kuma](services/uptime-kuma) | Continuous container/service monitoring with configurable notifications. |
 | [Beszel](services/beszel) | Host and Docker container resource history, discovery, and alerts. |
 | `just logs <stack>` / `just logs-svc <svc>` | Tail logs for a stack or service. |
 | `just restart <stack>` | Restart a stack. |
 | `just validate` | Run `docker compose config -q` on every stack without writing `.env` files. |
 | `just prepare` | Create media directories, app config directories, and `acme.json` (called by `just up`; supports `--dry-run`). |
-| `just wire` | Reconcile app integrations through APIs; use `--dry-run` to preview. |
+| `just wire` | Reconcile app integrations and prepare the Beszel agent; use `--dry-run` to preview. |
 | `just dns` | Print the Tailscale split-DNS resolver setup (see [Tailscale](tailscale)). |
 | `just networks` | Create the shared `internal` network; supports `--dry-run`. |
 | `just public enable <svc>` / `just public disable <svc>` | Change a user-facing service's public Traefik router, without changing DNS or firewall rules. |

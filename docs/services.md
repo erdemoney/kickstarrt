@@ -35,7 +35,6 @@ services. For general application usage, each page points to the official docume
 
 | Service | Role |
 | --- | --- |
-| [Uptime Kuma](services/uptime-kuma) | Container health and service-availability alerts |
 | [Beszel](services/beszel) | Host and container resource monitoring |
 
 The Usenet provider and recommended indexers are covered in [Providers](providers); add indexers
