@@ -4,6 +4,9 @@ x-base: &base
     - no-new-privileges:true
   pids_limit: 512
 
+x-timezone: &timezone
+  TZ: ${TIMEZONE:?run just init first}
+
 services:
   uptime-kuma:
     image: louislam/uptime-kuma:2.5.13
@@ -45,10 +48,70 @@ services:
     networks:
       - docker-monitor
 
+  beszel:
+    image: ghcr.io/henrygd/beszel/beszel:0.21.2
+    container_name: beszel
+    <<: *base
+    environment:
+      <<: *timezone
+      APP_URL: https://${SUB_DOMAIN_BESZEL:-beszel}.${DOMAIN:?run just init first}
+      DISABLE_SSH: "true"
+    volumes:
+      - ../../data/beszel:/beszel_data
+    expose:
+      - "8090"
+    networks:
+      - internal
+      - beszel-agent
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=internal"
+      - "traefik.http.routers.beszel.entrypoints=https-tailnet"
+      - "traefik.http.routers.beszel.rule=Host(`${SUB_DOMAIN_BESZEL:-beszel}.${DOMAIN:?run just init first}`)"
+      - "traefik.http.routers.beszel.tls=true"
+      - "traefik.http.services.beszel.loadbalancer.server.port=8090"
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  beszel-agent:
+    image: ghcr.io/henrygd/beszel/beszel-agent:0.21.2
+    container_name: beszel-agent
+    <<: *base
+    profiles:
+      - agent
+    environment:
+      <<: *timezone
+      KEY: "${BESZEL_AGENT_KEY:-}"
+      TOKEN: "${BESZEL_AGENT_TOKEN:-}"
+      HUB_URL: http://beszel:8090
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      DISABLE_SSH: "true"
+    networks:
+      - beszel-agent
+      - docker-monitor
+    depends_on:
+      beszel:
+        condition: service_healthy
+      docker-socket-proxy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 120s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 networks:
   internal:
     name: internal
     external: true
   docker-monitor:
     name: monitoring-docker
+    internal: true
+  beszel-agent:
+    name: beszel-agent
     internal: true
