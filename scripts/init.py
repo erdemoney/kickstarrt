@@ -32,8 +32,8 @@ from .stacks import stack_names
 
 RESTIC_ENV = ROOT / ".env.restic"
 HUNT_ENV = ROOT / ".env.hunt"
-JELLYFIN_GPU_DEVICE = "/dev/dri:/dev/dri"
-JELLYFIN_DUMMY_DEVICE = "/dev/null:/dev/gpu-placeholder"
+JELLYFIN_GPU_PATH = "/dev/dri"
+JELLYFIN_CPU_PATH = "/dev/null"
 
 
 def load_stack_envs() -> dict[str, EnvFile]:
@@ -366,78 +366,78 @@ def detect_public_bind() -> str:
 
 
 def detect_jellyfin_device(dri_dir: Path = Path("/dev/dri")) -> str:
-    """Return the Compose device mapping when a DRM render node is available."""
+    """Return /dev/dri when a DRM render node is available, otherwise /dev/null."""
     try:
         if any(
             device.name.startswith("renderD") and device.is_char_device()
             for device in dri_dir.iterdir()
         ):
-            return JELLYFIN_GPU_DEVICE
+            return JELLYFIN_GPU_PATH
     except OSError:
         pass
-    return JELLYFIN_DUMMY_DEVICE
+    return JELLYFIN_CPU_PATH
 
 
-def jellyfin_device_label(device_map: str) -> str:
-    """Return the short, user-facing value for a known Jellyfin device mapping."""
-    return "/dev/dri" if device_map == JELLYFIN_GPU_DEVICE else "none"
+def jellyfin_device_label(device_path: str) -> str:
+    """Return the short, user-facing choice for a Jellyfin device path."""
+    return "/dev/dri" if device_path == JELLYFIN_GPU_PATH else "none"
 
 
 def parse_jellyfin_device(value: str) -> str:
-    """Translate a configured or prompted Jellyfin device choice into a mapping."""
+    """Translate a configured or prompted Jellyfin device choice into a device path."""
     choice = value.strip().lower()
-    if choice in {"none", "cpu", JELLYFIN_DUMMY_DEVICE}:
-        return JELLYFIN_DUMMY_DEVICE
-    if choice in {"/dev/dri", JELLYFIN_GPU_DEVICE.lower()}:
-        return JELLYFIN_GPU_DEVICE
+    if choice in {"none", "cpu", JELLYFIN_CPU_PATH}:
+        return JELLYFIN_CPU_PATH
+    if choice == JELLYFIN_GPU_PATH:
+        return JELLYFIN_GPU_PATH
     raise ScriptError("enter /dev/dri or none")
 
 
 def validate_jellyfin_device(value: str, detected: str) -> str:
     """Translate a prompt choice and reject GPU selection when no render node exists."""
-    device_map = parse_jellyfin_device(value)
-    if device_map == JELLYFIN_GPU_DEVICE and detected != JELLYFIN_GPU_DEVICE:
+    device_path = parse_jellyfin_device(value)
+    if device_path == JELLYFIN_GPU_PATH and detected != JELLYFIN_GPU_PATH:
         raise ScriptError("no /dev/dri render device was detected; choose none")
-    return device_map
+    return device_path
 
 
 def configure_jellyfin_device(
     media: EnvFile, changes: list[str], *, force: bool = False
 ) -> None:
-    """Configure Jellyfin's optional GPU mapping, tracking host-device changes."""
+    """Configure Jellyfin's optional DRM device path, tracking host-device changes."""
     detected = detect_jellyfin_device()
-    configured = media.get("JELLYFIN_DEVICE_MAP")
+    configured = media.get("JELLYFIN_DRI_PATH")
     current = ""
     if configured:
         try:
             current = parse_jellyfin_device(configured)
         except ScriptError:
-            print(f"Invalid existing JELLYFIN_DEVICE_MAP: {configured!r}")
+            print(f"Invalid existing JELLYFIN_DRI_PATH: {configured!r}")
 
     if force:
         if current:
             print(f"Current Jellyfin GPU choice: {jellyfin_device_label(current)}.")
-        device_map = prompt(
+        device_path = prompt(
             JELLYFIN_DEVICE_PROMPT,
             default=jellyfin_device_label(detected),
             validator=lambda value: validate_jellyfin_device(value, detected),
         )
     elif not current:
-        device_map = prompt(
+        device_path = prompt(
             JELLYFIN_DEVICE_PROMPT,
             default=jellyfin_device_label(detected),
             validator=lambda value: validate_jellyfin_device(value, detected),
         )
-    elif current == JELLYFIN_GPU_DEVICE and detected == JELLYFIN_DUMMY_DEVICE:
+    elif current == JELLYFIN_GPU_PATH and detected == JELLYFIN_CPU_PATH:
         print("Jellyfin is configured for /dev/dri, but no render device was detected.")
-        device_map = current
-        if confirm("Update JELLYFIN_DEVICE_MAP to the detected setting?", True):
-            device_map = detected
+        device_path = current
+        if confirm("Update JELLYFIN_DRI_PATH to the detected setting?", True):
+            device_path = detected
     else:
-        device_map = current
+        device_path = current
 
-    if media.set("JELLYFIN_DEVICE_MAP", device_map):
-        changes.append("JELLYFIN_DEVICE_MAP")
+    if media.set("JELLYFIN_DRI_PATH", device_path):
+        changes.append("JELLYFIN_DRI_PATH")
 
 
 def verify_cloudflare(token: str) -> bool:

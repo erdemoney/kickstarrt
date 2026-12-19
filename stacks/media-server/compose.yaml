@@ -34,9 +34,9 @@ services:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
-    # `just init` maps /dev/dri when present; the CPU-only placeholder is unused by Jellyfin.
+    # `just init` sets /dev/dri or /dev/null; map the selected path to itself.
     devices:
-      - "${JELLYFIN_DEVICE_MAP:-/dev/null:/dev/gpu-placeholder}"
+      - "${JELLYFIN_DRI_PATH:-/dev/null}:${JELLYFIN_DRI_PATH:-/dev/null}"
     volumes:
       - ../../data/jellyfin/config:/config
       - ../../data/media:/mnt/usenet

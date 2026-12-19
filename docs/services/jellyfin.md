@@ -30,9 +30,9 @@ propagates the mount into Jellyfin; keep that mount path unchanged in the contai
 
 `just init` detects a DRM render node under `/dev/dri` and prompts for Jellyfin's GPU device mapping.
 Choose `/dev/dri` to pass the device directory into the LinuxServer.io Jellyfin container, or `none`
-for a CPU-only host. On CPU-only hosts Compose maps `/dev/null` to an unused placeholder path; it does
-not expose a fake render device. LinuxServer.io's image sets up access permissions for the mapped
-device, so no extra render-group setting is needed.
+for a CPU-only host. On CPU-only hosts Compose maps `/dev/null` to `/dev/null`; it does not expose a
+fake render device. LinuxServer.io's image sets up access permissions for the mapped device, so no
+extra render-group setting is needed.
 
 On a GPU host, enable Intel Quick Sync or VA-API in Dashboard → **Playback** → **Transcoding** and
 verify with a forced transcode. The GPU must first be available to the VM/host as `/dev/dri`; on
