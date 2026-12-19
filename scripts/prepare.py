@@ -156,6 +156,7 @@ def main() -> int:
             "bazarr/config",
             "infinidysk",
             "uptime-kuma",
+            "beszel",
             "hunt",
             "crowdsec/config",
             "crowdsec/data",
