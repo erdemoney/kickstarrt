@@ -155,7 +155,6 @@ def main() -> int:
             "recyclarr",
             "bazarr/config",
             "infinidysk",
-            "uptime-kuma",
             "beszel",
             "beszel-agent",
             "hunt",

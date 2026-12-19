@@ -6,10 +6,9 @@ nav_order: 15
 
 # Beszel
 
-Beszel runs alongside Uptime Kuma in the `monitoring` stack. Its hub is routed through Traefik on
-the tailnet-only `https-tailnet` entrypoint at `https://beszel.<your-domain>` by default. Change
-`SUB_DOMAIN_BESZEL` in `stacks/monitoring/.env` to use another hostname. The UI is not published on
-a host port.
+Beszel runs in the `monitoring` stack. Its hub is routed through Traefik on the tailnet-only
+`https-tailnet` entrypoint at `https://beszel.<your-domain>` by default. Change `SUB_DOMAIN_BESZEL`
+in `stacks/monitoring/.env` to use another hostname. The UI is not published on a host port.
 
 ## Set up the hub and agent
 
@@ -31,17 +30,12 @@ Unix socket at `/beszel_socket/beszel.sock`. Only those two services mount it. T
 networking to collect host network-interface statistics. The hub remains reachable through the
 tailnet-only Traefik route; no host ports are published.
 
-For Docker container metrics, the agent connects through a second restricted socket proxy over the
+For Docker container metrics, the agent connects through a restricted socket proxy over the
 project-scoped `beszel_docker_api_socket` Unix volume. That proxy has no network and only the proxy
-and agent mount this volume. It permits container inspection and denies write requests. The existing
-`docker-socket-proxy` remains on the internal-only `monitoring-docker` network for Uptime Kuma; do
-not attach unrelated services to that network. Inspection data can contain container configuration,
-so keep Beszel tailnet-only.
+and agent mount this volume. It permits container inspection and denies write requests. Inspection
+data can contain container configuration, so keep Beszel tailnet-only.
 
 Configure notifications and resource alerts in Beszel before relying on them.
-
-Uptime Kuma remains available for service-availability checks from its own network vantage point.
-Beszel complements it with host and container resource history, alerts, and container discovery.
 
 ## Data and operations
 
