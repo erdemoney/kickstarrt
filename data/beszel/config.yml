@@ -1,0 +1,7 @@
+# Beszel treats this file as the source of truth for all systems.
+# Add new systems here; systems not listed are removed when the Hub restarts.
+# With no users listed, Beszel assigns the system to its first user.
+systems:
+  - name: kickstarrt
+    host: /beszel_socket/beszel.sock
+    port: 45876

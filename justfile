@@ -219,9 +219,9 @@ hunt-unschedule:
 health:
     python3 -m scripts.health
 
-# Reconcile the stable cross-service wiring through application APIs, including
-# first-run setup and media/request-manager links; also prepare the Beszel agent
-# from the Hub's public key. Cleanup rules remain operator-configured.
+# Reconcile stable application API wiring and media/request-manager links; also
+# prepare the Beszel agent from the Hub's public key. Beszel systems are declared
+# in data/beszel/config.yml. Cleanup rules remain operator-configured.
 # Interactive by default: each service-level change is displayed and requires
 # confirmation. Use `just wire --dry-run` to preview or `just wire --yes` only
 # when the plan has already been reviewed. API calls run from a temporary

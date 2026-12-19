@@ -156,6 +156,7 @@ def main() -> int:
             "bazarr/config",
             "infinidysk",
             "beszel",
+            "beszel/state",
             "beszel-agent",
             "hunt",
             "crowdsec/config",
