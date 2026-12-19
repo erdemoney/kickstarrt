@@ -32,7 +32,8 @@ tailnet-only Traefik route; no host ports are published.
 For Docker container metrics, the agent connects through a restricted socket proxy over the
 project-scoped `beszel_docker_api_socket` Unix volume. That proxy has no network and only the proxy
 and agent mount this volume. It permits container inspection and denies write requests. Inspection
-data can contain container configuration, so keep Beszel tailnet-only.
+data can contain container configuration, so keep Beszel tailnet-only. Beszel's proxy is separate
+from Traefik's, with its own socket and API permissions.
 
 Configure notifications and resource alerts in Beszel before relying on them.
 

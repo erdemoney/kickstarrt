@@ -67,6 +67,10 @@ The dashboard is at `https://traefik.<DOMAIN>`, protected by basic auth and avai
 tailnet. It shows active routers, certificate status, and service health. See [Tailscale](../tailscale)
 for private access and [CoreDNS](coredns) for name resolution.
 
+Traefik accesses Docker through its own `traefik-docker-socket-proxy` over a private Unix socket.
+The proxy has no network and grants container discovery and event access while denying write
+requests; Traefik does not mount the host Docker socket directly. Beszel uses a separate proxy.
+
 ## Further reading
 
 - [Traefik documentation](https://doc.traefik.io/traefik/)
