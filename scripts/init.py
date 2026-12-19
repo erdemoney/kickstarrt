@@ -34,6 +34,7 @@ RESTIC_ENV = ROOT / ".env.restic"
 HUNT_ENV = ROOT / ".env.hunt"
 JELLYFIN_GPU_PATH = "/dev/dri"
 JELLYFIN_CPU_PATH = "/dev/null"
+JELLYFIN_SUPPORTED_GPU_VENDORS = {"0x8086", "0x1002"}
 
 
 def load_stack_envs() -> dict[str, EnvFile]:
@@ -211,8 +212,8 @@ PUBLIC_BIND_PROMPT = Prompt(
 )
 JELLYFIN_DEVICE_PROMPT = Prompt(
     "Jellyfin GPU device (/dev/dri or none)",
-    "Mount /dev/dri into LinuxServer Jellyfin when a render device is available, "
-    "or choose none for CPU-only hosts.",
+    "Enable a render node in LinuxServer Jellyfin only if it supports "
+    "VA-API or Quick Sync; otherwise choose none.",
     "/dev/dri or none",
     "docs/services/jellyfin.md#hardware-acceleration",
 )
@@ -365,16 +366,47 @@ def detect_public_bind() -> str:
     return detect_public_ipv4()
 
 
-def detect_jellyfin_device(dri_dir: Path = Path("/dev/dri")) -> str:
-    """Return /dev/dri when a DRM render node is available, otherwise /dev/null."""
+def jellyfin_render_nodes(dri_dir: Path = Path("/dev/dri")) -> list[Path]:
+    """Return available DRM render nodes."""
     try:
-        if any(
-            device.name.startswith("renderD") and device.is_char_device()
+        return [
+            device
             for device in dri_dir.iterdir()
-        ):
-            return JELLYFIN_GPU_PATH
+            if device.name.startswith("renderD") and device.is_char_device()
+        ]
     except OSError:
-        pass
+        return []
+
+
+def has_jellyfin_render_node(dri_dir: Path = Path("/dev/dri")) -> bool:
+    """Return whether any DRM render node exists, regardless of vendor."""
+    return bool(jellyfin_render_nodes(dri_dir))
+
+
+def jellyfin_render_vendor_ids(
+    render_nodes: Sequence[Path], sysfs_root: Path = Path("/sys/class/drm")
+) -> set[str]:
+    """Read PCI vendor IDs associated with render nodes when sysfs exposes them."""
+    vendors = set()
+    for node in render_nodes:
+        try:
+            vendor = (sysfs_root / node.name / "device" / "vendor").read_text(
+                encoding="ascii"
+            )
+        except OSError:
+            continue
+        vendors.add(vendor.strip().lower())
+    return vendors
+
+
+def detect_jellyfin_device(
+    dri_dir: Path = Path("/dev/dri"),
+    sysfs_root: Path = Path("/sys/class/drm"),
+) -> str:
+    """Default to /dev/dri only for a render node identified as Intel or AMD."""
+    nodes = jellyfin_render_nodes(dri_dir)
+    if jellyfin_render_vendor_ids(nodes, sysfs_root) & JELLYFIN_SUPPORTED_GPU_VENDORS:
+        return JELLYFIN_GPU_PATH
     return JELLYFIN_CPU_PATH
 
 
@@ -393,10 +425,10 @@ def parse_jellyfin_device(value: str) -> str:
     raise ScriptError("enter /dev/dri or none")
 
 
-def validate_jellyfin_device(value: str, detected: str) -> str:
+def validate_jellyfin_device(value: str, render_node_available: bool) -> str:
     """Translate a prompt choice and reject GPU selection when no render node exists."""
     device_path = parse_jellyfin_device(value)
-    if device_path == JELLYFIN_GPU_PATH and detected != JELLYFIN_GPU_PATH:
+    if device_path == JELLYFIN_GPU_PATH and not render_node_available:
         raise ScriptError("no /dev/dri render device was detected; choose none")
     return device_path
 
@@ -406,6 +438,7 @@ def configure_jellyfin_device(
 ) -> None:
     """Configure Jellyfin's optional DRM device path, tracking host-device changes."""
     detected = detect_jellyfin_device()
+    render_node_available = has_jellyfin_render_node()
     configured = media.get("JELLYFIN_DRI_PATH")
     current = ""
     if configured:
@@ -414,22 +447,45 @@ def configure_jellyfin_device(
         except ScriptError:
             print(f"Invalid existing JELLYFIN_DRI_PATH: {configured!r}")
 
+    if (
+        render_node_available
+        and detected == JELLYFIN_CPU_PATH
+        and (force or current != JELLYFIN_GPU_PATH)
+    ):
+        print(
+            "A /dev/dri render node was found, but it was not "
+            "identified as Intel or AMD; defaulting to none."
+        )
+
     if force:
         if current:
             print(f"Current Jellyfin GPU choice: {jellyfin_device_label(current)}.")
         device_path = prompt(
             JELLYFIN_DEVICE_PROMPT,
             default=jellyfin_device_label(detected),
-            validator=lambda value: validate_jellyfin_device(value, detected),
+            validator=lambda value: validate_jellyfin_device(
+                value, render_node_available
+            ),
         )
     elif not current:
         device_path = prompt(
             JELLYFIN_DEVICE_PROMPT,
             default=jellyfin_device_label(detected),
-            validator=lambda value: validate_jellyfin_device(value, detected),
+            validator=lambda value: validate_jellyfin_device(
+                value, render_node_available
+            ),
         )
     elif current == JELLYFIN_GPU_PATH and detected == JELLYFIN_CPU_PATH:
-        print("Jellyfin is configured for /dev/dri, but no render device was detected.")
+        if render_node_available:
+            print(
+                "Jellyfin is configured for /dev/dri, but the render node was not "
+                "identified as Intel or AMD."
+            )
+        else:
+            print(
+                "Jellyfin is configured for /dev/dri, but no "
+                "render device was detected."
+            )
         device_path = current
         if confirm("Update JELLYFIN_DRI_PATH to the detected setting?", True):
             device_path = detected
