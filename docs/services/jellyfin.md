@@ -47,11 +47,6 @@ media UID/GID. The tmpfs uses host memory as files are written; it does not rese
 front. If it fills, transcoding can fail, but it will not consume additional root-disk space. HLS
 playback can retain generated segments during a session to support seeking.
 
-When migrating from the former disk-backed path, Compose leaves its old host directory and files in
-place. After Jellyfin has been recreated with the tmpfs, remove stale files from
-`/var/cache/kickstarrt/jellyfin-transcode` to reclaim that disk space; do not remove files from the
-directory while the old Jellyfin container is still using it.
-
 ## CPU-only playback
 
 On a CPU-only host such as the VPS, disable video transcoding for every user: Dashboard → **Users** →
