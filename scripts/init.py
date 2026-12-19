@@ -32,6 +32,8 @@ from .stacks import stack_names
 
 RESTIC_ENV = ROOT / ".env.restic"
 HUNT_ENV = ROOT / ".env.hunt"
+JELLYFIN_GPU_DEVICE = "/dev/dri:/dev/dri"
+JELLYFIN_DUMMY_DEVICE = "/dev/null:/dev/gpu-placeholder"
 
 
 def load_stack_envs() -> dict[str, EnvFile]:
@@ -207,6 +209,13 @@ PUBLIC_BIND_PROMPT = Prompt(
     "203.0.113.10 or 10.0.0.5",
     "docs/services/traefik.md#public-access",
 )
+JELLYFIN_DEVICE_PROMPT = Prompt(
+    "Jellyfin GPU device (/dev/dri or none)",
+    "Mount /dev/dri into LinuxServer Jellyfin when a render device is available, "
+    "or choose none for CPU-only hosts.",
+    "/dev/dri or none",
+    "docs/services/jellyfin.md#hardware-acceleration",
+)
 TIMEZONE_PROMPT = Prompt(
     "Timezone",
     "The IANA timezone used by scheduled jobs, file dates, and local timestamps. Defaults to the host timezone.",
@@ -354,6 +363,83 @@ def detect_tailscale() -> str:
 
 def detect_public_bind() -> str:
     return detect_public_ipv4()
+
+
+def detect_jellyfin_device(dri_dir: Path = Path("/dev/dri")) -> str:
+    """Return the Compose device mapping when a DRM render node is available."""
+    try:
+        if any(
+            device.name.startswith("renderD") and device.is_char_device()
+            for device in dri_dir.iterdir()
+        ):
+            return JELLYFIN_GPU_DEVICE
+    except OSError:
+        pass
+    return JELLYFIN_DUMMY_DEVICE
+
+
+def jellyfin_device_label(device_map: str) -> str:
+    """Return the short, user-facing value for a known Jellyfin device mapping."""
+    return "/dev/dri" if device_map == JELLYFIN_GPU_DEVICE else "none"
+
+
+def parse_jellyfin_device(value: str) -> str:
+    """Translate a configured or prompted Jellyfin device choice into a mapping."""
+    choice = value.strip().lower()
+    if choice in {"none", "cpu", JELLYFIN_DUMMY_DEVICE}:
+        return JELLYFIN_DUMMY_DEVICE
+    if choice in {"/dev/dri", JELLYFIN_GPU_DEVICE.lower()}:
+        return JELLYFIN_GPU_DEVICE
+    raise ScriptError("enter /dev/dri or none")
+
+
+def validate_jellyfin_device(value: str, detected: str) -> str:
+    """Translate a prompt choice and reject GPU selection when no render node exists."""
+    device_map = parse_jellyfin_device(value)
+    if device_map == JELLYFIN_GPU_DEVICE and detected != JELLYFIN_GPU_DEVICE:
+        raise ScriptError("no /dev/dri render device was detected; choose none")
+    return device_map
+
+
+def configure_jellyfin_device(
+    media: EnvFile, changes: list[str], *, force: bool = False
+) -> None:
+    """Configure Jellyfin's optional GPU mapping, tracking host-device changes."""
+    detected = detect_jellyfin_device()
+    configured = media.get("JELLYFIN_DEVICE_MAP")
+    current = ""
+    if configured:
+        try:
+            current = parse_jellyfin_device(configured)
+        except ScriptError:
+            print(f"Invalid existing JELLYFIN_DEVICE_MAP: {configured!r}")
+
+    if force:
+        if current:
+            print(f"Current Jellyfin GPU choice: {jellyfin_device_label(current)}.")
+        device_map = prompt(
+            JELLYFIN_DEVICE_PROMPT,
+            default=jellyfin_device_label(detected),
+            validator=lambda value: validate_jellyfin_device(value, detected),
+        )
+    elif not current:
+        device_map = prompt(
+            JELLYFIN_DEVICE_PROMPT,
+            default=jellyfin_device_label(detected),
+            validator=lambda value: validate_jellyfin_device(value, detected),
+        )
+    elif current == JELLYFIN_GPU_DEVICE and detected == JELLYFIN_DUMMY_DEVICE:
+        print(
+            "Jellyfin is configured for /dev/dri, but no render device was detected."
+        )
+        device_map = current
+        if confirm("Update JELLYFIN_DEVICE_MAP to the detected setting?", True):
+            device_map = detected
+    else:
+        device_map = current
+
+    if media.set("JELLYFIN_DEVICE_MAP", device_map):
+        changes.append("JELLYFIN_DEVICE_MAP")
 
 
 def verify_cloudflare(token: str) -> bool:
@@ -521,6 +607,7 @@ def configure_env(force: bool) -> list[str]:
     if media.set("ENV_PGID", gid):
         changes.append("ENV_PGID")
 
+    configure_jellyfin_device(media, changes, force=force)
     configure_infinidysk_keys(media, changes)
     configure_recyclarr(media, changes)
 
@@ -582,7 +669,9 @@ def main() -> int:
         description="Create and configure stack environment files"
     )
     parser.add_argument(
-        "--force", action="store_true", help="re-prompt optional secrets"
+        "--force",
+        action="store_true",
+        help="re-prompt optional secrets and host-specific settings",
     )
     args = parser.parse_args()
     try:

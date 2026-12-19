@@ -61,9 +61,10 @@ house; **4 vCPU / 8 GB** is comfortable if Jellyfin has to transcode to clients.
 small symlink pointers rather than media, so disk is mostly the OS + config — 10–20 GB is plenty
 (container images plus a bit of headroom).
 
-There is **no GPU passthrough here** — VPS hosts are CPU-only, so Jellyfin transcodes in
-software. Keep your library direct-play friendly (same codec/container as your clients) and
-you'll rarely transcode at all ([FAQ](faq#why-does-jellyfin-transcode-in-software-no-gpu)).
+VPS hosts are CPU-only, so Jellyfin transcodes in software there. On a local host with an Intel or
+AMD GPU, `just init` can configure optional `/dev/dri` access for Jellyfin. Keep the VPS library
+direct-play friendly (same codec/container as your clients) and you'll rarely transcode there
+([FAQ](faq#why-does-jellyfin-transcode-in-software-no-gpu)).
 
 ## Operating system
 

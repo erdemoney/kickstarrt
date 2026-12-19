@@ -26,14 +26,27 @@ so no path mapping is needed.
 The library entries are symlinks into InfiniDysk's FUSE mount at `/mnt/infinidysk/mount`. Compose
 propagates the mount into Jellyfin; keep that mount path unchanged in the container.
 
+## Hardware acceleration
+
+`just init` detects a DRM render node under `/dev/dri` and prompts for Jellyfin's GPU device mapping.
+Choose `/dev/dri` to pass the device directory into the LinuxServer.io Jellyfin container, or `none`
+for a CPU-only host. On CPU-only hosts Compose maps `/dev/null` to an unused placeholder path; it does
+not expose a fake render device. LinuxServer.io's image sets up access permissions for the mapped
+device, so no extra render-group setting is needed.
+
+On a GPU host, enable Intel Quick Sync or VA-API in Dashboard → **Playback** → **Transcoding** and
+verify with a forced transcode. The GPU must first be available to the VM/host as `/dev/dri`; on
+Proxmox, this can require PCI passthrough. If the stack is moved to a CPU-only host, disable hardware
+acceleration in Jellyfin.
+
 ## CPU-only playback
 
-The VPS has no GPU. Set Dashboard → **Playback** → **Transcoding path** to `/transcode`, a tmpfs
-limited to 4 GiB and owned by the configured media UID/GID. The tmpfs uses host memory as files are
-written; it does not reserve the full 4 GiB up front. If it fills, transcoding can fail, but it will
-not consume additional root-disk space. HLS playback can retain generated segments during a session
-to support seeking. Then disable video transcoding for every user: Dashboard → **Users** → edit a user
-→ **Access** → **Media playback**.
+On a CPU-only host such as the VPS, set Dashboard → **Playback** → **Transcoding path** to
+`/transcode`, a tmpfs limited to 4 GiB and owned by the configured media UID/GID. The tmpfs uses host
+memory as files are written; it does not reserve the full 4 GiB up front. If it fills, transcoding can
+fail, but it will not consume additional root-disk space. HLS playback can retain generated segments
+during a session to support seeking. Then disable video transcoding for every user: Dashboard →
+**Users** → edit a user → **Access** → **Media playback**.
 
 | Playback setting | Value |
 | --- | --- |

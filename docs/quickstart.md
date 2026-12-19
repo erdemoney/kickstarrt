@@ -168,6 +168,11 @@ type `?` for a short explanation, an example, and the relevant documentation ref
 - `ENV_PUID`/`ENV_PGID` use the running user's uid/gid, so container files match your user
   (fallback `1000` if you run as root). If an existing installation uses different IDs, init
   reports the mismatch and keeps them; `just init --force` can explicitly replace them.
+- `JELLYFIN_DEVICE_MAP` is detected from `/dev/dri`: `just init` offers the GPU mapping when a
+  render node exists, or defaults to `none` on CPU-only hosts. The latter maps an inert `/dev/null`
+  placeholder so the same Compose file works on both hosts. Use `just init --force` to reselect
+  after changing hosts or GPU hardware. See
+  [Jellyfin hardware acceleration](services/jellyfin#hardware-acceleration).
 - An optional username/password prompt writes `TRAEFIK_DASHBOARD_CREDENTIALS` for the
   [Traefik dashboard](services/traefik#configuration-and-dashboard).
 - `CLOUDFLARE_DNS_TOKEN` — enter it when ready; `just init` verifies it against Cloudflare.
