@@ -75,9 +75,10 @@ ports, as the deliberate last step
 
 ## Why does Jellyfin transcode in software (no GPU)?
 
-VPS hosts are CPU-only — there's no `/dev/dri` to pass through. In practice, Usenet-stored
-releases arrive in client-friendly codecs and direct-play covers nearly everything (sizing guidance in
-the [overview](index)); transcoding is the exception, and a 2–4 vCPU box handles it when it
+VPS hosts are CPU-only — there's no `/dev/dri` to pass through. `just init` maps `/dev/null` on those
+hosts, while a local GPU host can opt into mapping `/dev/dri` for Jellyfin. In practice, Usenet-stored
+releases arrive in client-friendly codecs and direct-play covers nearly everything (sizing guidance
+in the [overview](index)); transcoding is the exception, and a 2–4 vCPU VPS handles it when it
 happens. The stack leans into this: the shipped
 [Direct Play and Direct Play (Anime) quality profiles](services/recyclarr) score
 anything that would force a video transcode out of the grab candidates entirely.
