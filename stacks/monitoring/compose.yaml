@@ -45,10 +45,26 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     expose:
       - "2375"
-    ports:
-      - "127.0.0.1:2375:2375"
     networks:
       - docker-monitor
+
+  beszel-docker-socket-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:3.4
+    container_name: beszel-docker-socket-proxy
+    <<: *base
+    profiles:
+      - agent
+    cap_drop:
+      - ALL
+    network_mode: none
+    environment:
+      BIND_CONFIG: unix@/docker-api/docker.sock
+      CONTAINERS: "1"
+      EVENTS: "0"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - beszel_docker_api_socket:/docker-api
 
   beszel:
     image: ghcr.io/henrygd/beszel/beszel:0.21.2
@@ -62,8 +78,6 @@ services:
       - beszel_socket:/beszel_socket
     expose:
       - "8090"
-    ports:
-      - "127.0.0.1:8090:8090"
     networks:
       - internal
     labels:
@@ -90,17 +104,16 @@ services:
     environment:
       <<: *timezone
       KEY: "${BESZEL_AGENT_KEY:-}"
-      TOKEN: "${BESZEL_AGENT_TOKEN:-}"
-      HUB_URL: http://127.0.0.1:8090
       LISTEN: /beszel_socket/beszel.sock
-      DOCKER_HOST: tcp://127.0.0.1:2375
+      DOCKER_HOST: unix:///docker-api/docker.sock
     volumes:
       - ../../data/beszel-agent:/var/lib/beszel-agent
       - beszel_socket:/beszel_socket
+      - beszel_docker_api_socket:/docker-api
     depends_on:
       beszel:
         condition: service_healthy
-      docker-socket-proxy:
+      beszel-docker-socket-proxy:
         condition: service_started
     healthcheck:
       test: ["CMD", "/agent", "health"]
@@ -119,4 +132,4 @@ networks:
 
 volumes:
   beszel_socket:
-    name: beszel_socket
+  beszel_docker_api_socket:
