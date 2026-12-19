@@ -429,9 +429,7 @@ def configure_jellyfin_device(
             validator=lambda value: validate_jellyfin_device(value, detected),
         )
     elif current == JELLYFIN_GPU_DEVICE and detected == JELLYFIN_DUMMY_DEVICE:
-        print(
-            "Jellyfin is configured for /dev/dri, but no render device was detected."
-        )
+        print("Jellyfin is configured for /dev/dri, but no render device was detected.")
         device_map = current
         if confirm("Update JELLYFIN_DEVICE_MAP to the detected setting?", True):
             device_map = detected
