@@ -27,7 +27,7 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | `just restart <stack>` | Restart a stack. |
 | `just validate` | Run `docker compose config -q` on every stack without writing `.env` files. |
 | `just prepare` | Create media directories, app config directories, and `acme.json` (called by `just up`; supports `--dry-run`). |
-| `just wire` | Reconcile app integrations through APIs; use `--dry-run` to preview. |
+| `just wire` | Reconcile app integrations and prepare the Beszel agent; use `--dry-run` to preview. |
 | `just dns` | Print the Tailscale split-DNS resolver setup (see [Tailscale](tailscale)). |
 | `just networks` | Create the shared `internal` network; supports `--dry-run`. |
 | `just public enable <svc>` / `just public disable <svc>` | Change a user-facing service's public Traefik router, without changing DNS or firewall rules. |

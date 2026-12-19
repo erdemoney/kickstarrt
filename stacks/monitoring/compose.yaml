@@ -8,24 +8,6 @@ x-timezone: &timezone
   TZ: ${TIMEZONE:?run just init first}
 
 services:
-  docker-socket-proxy:
-    image: ghcr.io/tecnativa/docker-socket-proxy:3.4
-    container_name: docker-socket-proxy
-    <<: *base
-    profiles:
-      - agent
-    cap_drop:
-      - ALL
-    network_mode: none
-    environment:
-      BIND_CONFIG: unix@/docker-api/docker.sock
-      CONTAINERS: "1"
-      EVENTS: "0"
-      POST: "0"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - beszel_docker_api_socket:/docker-api
-
   beszel:
     image: ghcr.io/henrygd/beszel/beszel:0.21.2
     container_name: beszel
@@ -81,6 +63,25 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  docker-socket-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:3.4
+    container_name: docker-socket-proxy
+    <<: *base
+    profiles:
+      - agent
+    cap_drop:
+      - ALL
+    network_mode: none
+    environment:
+      BIND_CONFIG: unix@/docker-api/docker.sock
+      CONTAINERS: "1"
+      EVENTS: "0"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - beszel_docker_api_socket:/docker-api
+
 
 networks:
   internal:

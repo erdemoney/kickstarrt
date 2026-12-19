@@ -219,9 +219,9 @@ hunt-unschedule:
 health:
     python3 -m scripts.health
 
-# Reconcile the stable cross-service wiring through the applications' REST APIs,
-# including first-run setup, Seerr's Jellyfin/Radarr/Sonarr links, and Maintainerr's
-# media/request-manager connections (cleanup rules remain operator-configured).
+# Reconcile the stable cross-service wiring through application APIs, including
+# first-run setup and media/request-manager links; also prepare the Beszel agent
+# from the Hub's public key. Cleanup rules remain operator-configured.
 # Interactive by default: each service-level change is displayed and requires
 # confirmation. Use `just wire --dry-run` to preview or `just wire --yes` only
 # when the plan has already been reviewed. API calls run from a temporary

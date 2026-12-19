@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Interactively reconcile the stable, cross-service media wiring.
+"""Interactively reconcile the stable, cross-service application wiring.
 
-The script deliberately uses the applications' APIs instead of editing their
-configuration files. HTTP is executed from a temporary container on the internal
-Docker network so private service names (sonarr, radarr, etc.) remain usable.
+Application API requests run from a temporary container on the internal Docker
+network so private service names remain usable. The script also prepares the
+Beszel agent environment from the Hub's public SSH key.
 """
 
 from __future__ import annotations
@@ -30,6 +30,8 @@ except ImportError:  # direct invocation via `python3 scripts/wire.py`
 
 ROOT = Path(__file__).resolve().parent.parent
 MEDIA_ENV = ROOT / "stacks" / "media-server" / ".env"
+MONITORING_ENV = ROOT / "stacks" / "monitoring" / ".env"
+BESZEL_PUBLIC_KEY = ROOT / "data" / "beszel" / "id_ed25519.pub"
 HTTP_IMAGE = "curlimages/curl:8.12.1"
 HTTP_NETWORK = "internal"
 
@@ -2123,6 +2125,88 @@ def maintainerr_changes(
     return changes
 
 
+def beszel_agent_change() -> Change | None:
+    """Prepare the local Beszel agent using the Hub's generated public key."""
+    try:
+        public_key = BESZEL_PUBLIC_KEY.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        print(
+            "warning: Beszel Hub public key not found; start the Hub with `just up` "
+            "and re-run `just wire`",
+            file=sys.stderr,
+        )
+        return None
+    except (OSError, UnicodeError) as exc:
+        raise WireError(
+            f"could not read Beszel Hub public key {BESZEL_PUBLIC_KEY}: {exc}"
+        ) from exc
+
+    if not public_key or "\n" in public_key or "\r" in public_key:
+        raise WireError(
+            f"{BESZEL_PUBLIC_KEY} is empty or contains multiple lines; "
+            "check the Beszel Hub key file"
+        )
+    if not public_key.startswith("ssh-ed25519 "):
+        raise WireError(
+            f"{BESZEL_PUBLIC_KEY} is not an Ed25519 SSH public key; "
+            "check the Beszel Hub key file"
+        )
+
+    env = monitoring_env()
+
+    profiles = list(
+        dict.fromkeys(
+            item.strip()
+            for item in env.get("COMPOSE_PROFILES").split(",")
+            if item.strip()
+        )
+    )
+    profile_changed = "agent" not in profiles
+    if profile_changed:
+        profiles.append("agent")
+
+    key_changed = env.get("BESZEL_AGENT_KEY").strip() != public_key
+    if not key_changed and not profile_changed:
+        return None
+
+    details = []
+    if key_changed:
+        details.append(
+            "BESZEL_AGENT_KEY: sync from Beszel Hub public key (value hidden)"
+        )
+    if profile_changed:
+        details.append("COMPOSE_PROFILES: enable the agent profile")
+
+    def apply() -> None:
+        current = monitoring_env()
+        current_profiles = [
+            item.strip()
+            for item in current.get("COMPOSE_PROFILES").split(",")
+            if item.strip()
+        ]
+        if "agent" not in current_profiles:
+            current_profiles.append("agent")
+        current.set("BESZEL_AGENT_KEY", f'"{public_key}"')
+        current.set("COMPOSE_PROFILES", ",".join(dict.fromkeys(current_profiles)))
+        try:
+            current.write()
+        except ScriptError as exc:
+            raise WireError(str(exc)) from exc
+
+    return Change("beszel", "configure local agent", details, apply)
+
+
+def monitoring_env() -> EnvFile:
+    if not MONITORING_ENV.is_file():
+        raise WireError(
+            f"{MONITORING_ENV} does not exist; run `just init` before `just wire`"
+        )
+    try:
+        return EnvFile(MONITORING_ENV)
+    except (OSError, UnicodeError) as exc:
+        raise WireError(f"could not read {MONITORING_ENV}: {exc}") from exc
+
+
 def confirm(change: Change) -> bool:
     print(f"\n{change.service}: {change.description}")
     for detail in change.details:
@@ -2228,6 +2312,9 @@ def run_wire(
                 dry_run=args.dry_run,
             )
         )
+        beszel = beszel_agent_change()
+        if beszel:
+            changes.append(beszel)
     except WireError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
