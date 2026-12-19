@@ -18,10 +18,10 @@ available:
 1. Open the Beszel URL and create the administrator account.
 2. Add this host as a system. Set **Host / IP** to `/beszel_socket/beszel.sock`, as shown in the
    [Beszel local-agent instructions](https://www.beszel.dev/guide/agent-installation#connecting-to-a-local-agent).
-3. Run `just wire` and approve its Beszel checkpoint. It reads the Hub's public SSH key from
-   `data/beszel/id_ed25519.pub`, updates `BESZEL_AGENT_KEY`, and enables the `agent` profile in
-   `stacks/monitoring/.env`. No Hub login credentials or WebSocket token are needed for this step.
-   `just wire` does not start the agent.
+3. Run `just wire` and approve its Beszel checkpoint. It derives the public SSH key from the Hub's
+   stored identity, updates `BESZEL_AGENT_KEY`, and enables the `agent` profile in
+   `stacks/monitoring/.env`. The private key is not written to the host, and no Hub login credentials
+   or WebSocket token are needed. `just wire` does not start the agent.
 4. Run `just up` again to start the agent.
 
 The hub and agent share the project-scoped `beszel_socket` Docker volume, which provides the local

@@ -11,11 +11,13 @@ from __future__ import annotations
 import argparse
 import getpass
 import hashlib
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import uuid
 from dataclasses import dataclass
@@ -31,7 +33,7 @@ except ImportError:  # direct invocation via `python3 scripts/wire.py`
 ROOT = Path(__file__).resolve().parent.parent
 MEDIA_ENV = ROOT / "stacks" / "media-server" / ".env"
 MONITORING_ENV = ROOT / "stacks" / "monitoring" / ".env"
-BESZEL_PUBLIC_KEY = ROOT / "data" / "beszel" / "id_ed25519.pub"
+BESZEL_PRIVATE_KEY_IN_CONTAINER = "beszel:/beszel_data/id_ed25519"
 HTTP_IMAGE = "curlimages/curl:8.12.1"
 HTTP_NETWORK = "internal"
 
@@ -2127,30 +2129,9 @@ def maintainerr_changes(
 
 def beszel_agent_change() -> Change | None:
     """Prepare the local Beszel agent using the Hub's generated public key."""
-    try:
-        public_key = BESZEL_PUBLIC_KEY.read_text(encoding="utf-8").strip()
-    except FileNotFoundError:
-        print(
-            "warning: Beszel Hub public key not found; start the Hub with `just up` "
-            "and re-run `just wire`",
-            file=sys.stderr,
-        )
+    public_key = beszel_hub_public_key()
+    if public_key is None:
         return None
-    except (OSError, UnicodeError) as exc:
-        raise WireError(
-            f"could not read Beszel Hub public key {BESZEL_PUBLIC_KEY}: {exc}"
-        ) from exc
-
-    if not public_key or "\n" in public_key or "\r" in public_key:
-        raise WireError(
-            f"{BESZEL_PUBLIC_KEY} is empty or contains multiple lines; "
-            "check the Beszel Hub key file"
-        )
-    if not public_key.startswith("ssh-ed25519 "):
-        raise WireError(
-            f"{BESZEL_PUBLIC_KEY} is not an Ed25519 SSH public key; "
-            "check the Beszel Hub key file"
-        )
 
     env = monitoring_env()
 
@@ -2194,6 +2175,73 @@ def beszel_agent_change() -> Change | None:
             raise WireError(str(exc)) from exc
 
     return Change("beszel", "configure local agent", details, apply)
+
+
+def beszel_hub_public_key() -> str | None:
+    """Derive the Hub public key without writing its private key to disk."""
+    try:
+        archive = subprocess.run(
+            ["docker", "cp", BESZEL_PRIVATE_KEY_IN_CONTAINER, "-"],
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise WireError(
+            f"could not run Docker to read the Beszel Hub key: {exc}"
+        ) from exc
+
+    if archive.returncode:
+        detail = archive.stderr.decode("utf-8", errors="replace").strip()
+        if any(
+            missing in detail
+            for missing in ("No such container", "Could not find the file", "not found")
+        ):
+            print(
+                "warning: Beszel Hub key not found; start the Hub with `just up` "
+                "and re-run `just wire`",
+                file=sys.stderr,
+            )
+            return None
+        raise WireError(f"could not read the Beszel Hub key from Docker: {detail}")
+
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive.stdout), mode="r:*") as tar:
+            member = next(
+                item
+                for item in tar.getmembers()
+                if Path(item.name).name == "id_ed25519" and item.isfile()
+            )
+            private_file = tar.extractfile(member)
+            if private_file is None:
+                raise WireError("Docker returned an invalid Beszel Hub key archive")
+            private_key = private_file.read()
+    except (StopIteration, tarfile.TarError, OSError) as exc:
+        raise WireError("could not read the Beszel Hub private key archive") from exc
+
+    try:
+        result = subprocess.run(
+            ["ssh-keygen", "-y", "-f", "/dev/stdin"],
+            input=private_key,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise WireError(
+            "ssh-keygen is required to derive the Beszel Hub public key; "
+            "install OpenSSH client tools"
+        ) from exc
+    if result.returncode:
+        raise WireError(
+            "could not derive the Beszel Hub public key from its private key"
+        )
+    try:
+        public_key = result.stdout.decode("utf-8").strip()
+    except UnicodeError as exc:
+        raise WireError("ssh-keygen returned a non-text Beszel public key") from exc
+
+    if not public_key.startswith("ssh-ed25519 "):
+        raise WireError("ssh-keygen returned an invalid Beszel Hub public key")
+    return public_key
 
 
 def monitoring_env() -> EnvFile:
