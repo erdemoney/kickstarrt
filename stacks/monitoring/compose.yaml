@@ -16,8 +16,7 @@ services:
       <<: *timezone
       APP_URL: https://${SUB_DOMAIN_BESZEL:-beszel}.${DOMAIN:?run just init first}
     volumes:
-      - ../../data/beszel/state:/beszel_data
-      - ../../data/beszel/config.yml:/beszel_data/config.yml:ro
+      - ../../data/beszel:/beszel_data
       - beszel_socket:/beszel_socket
     expose:
       - "8090"

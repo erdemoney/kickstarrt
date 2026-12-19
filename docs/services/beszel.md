@@ -44,8 +44,9 @@ Hub state is stored in `data/beszel`, and agent fingerprint state in `data/besze
 `stacks/monitoring/.env` are included in encrypted Restic backups. The project-scoped volumes contain
 only transient sockets and are not backed up. The tracked `data/beszel/config.yml` is authoritative
 for the Hub's system list: add future systems there, because systems created only in the UI are
-removed on Hub restart. Writable Hub state lives in the ignored `data/beszel/state` directory.
-Restart the monitoring stack after editing the YAML. The Hub is included in `just up`,
+removed on Hub restart. The Hub's database, key, and other runtime files remain ignored in
+`data/beszel` beside the tracked YAML. Restart the monitoring stack after editing the YAML. The Hub
+is included in `just up`,
 `just update-all`, `just health`, and `just validate` with the monitoring stack. `just wire` syncs
 the agent key and enables its profile; run `just up` afterward to start the agent and its proxy.
 

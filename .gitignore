@@ -18,8 +18,6 @@ data/*
 !data/beszel/
 data/beszel/*
 !data/beszel/config.yml
-!data/beszel/state/
-data/beszel/state/*
 !data/hunt/
 data/hunt/*
 !data/hunt/.gitkeep
