@@ -31,10 +31,11 @@ post-update health check; use both.
 
 Uptime Kuma reaches Docker through `docker-socket-proxy` on a dedicated, internal-only network.
 The proxy allows container inspection but denies Docker API write methods (`POST=0`); its port is
-not published on the host. The Docker socket remains a sensitive host interface: container
+also bound to host loopback for Beszel's host-networked agent, but is not exposed externally. The
+Docker socket remains a sensitive host interface: container
 inspection responses can include environment variables and other configuration. Keep Uptime Kuma
-tailnet-only and use a unique dashboard password. Beszel's agent also needs this network for
-container metrics; do not attach unrelated services to `monitoring-docker`.
+tailnet-only and use a unique dashboard password. Do not attach unrelated services to
+`monitoring-docker`.
 
 The local monitor cannot alert if the entire host or Uptime Kuma is unavailable. An external
 heartbeat or uptime service is needed for that separate failure mode.

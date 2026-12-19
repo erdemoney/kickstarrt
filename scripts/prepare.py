@@ -157,6 +157,7 @@ def main() -> int:
             "infinidysk",
             "uptime-kuma",
             "beszel",
+            "beszel-agent",
             "hunt",
             "crowdsec/config",
             "crowdsec/data",

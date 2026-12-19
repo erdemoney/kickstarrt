@@ -45,6 +45,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     expose:
       - "2375"
+    ports:
+      - "127.0.0.1:2375:2375"
     networks:
       - docker-monitor
 
@@ -55,14 +57,15 @@ services:
     environment:
       <<: *timezone
       APP_URL: https://${SUB_DOMAIN_BESZEL:-beszel}.${DOMAIN:?run just init first}
-      DISABLE_SSH: "true"
     volumes:
       - ../../data/beszel:/beszel_data
+      - beszel_socket:/beszel_socket
     expose:
       - "8090"
+    ports:
+      - "127.0.0.1:8090:8090"
     networks:
       - internal
-      - beszel-agent
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=internal"
@@ -83,16 +86,17 @@ services:
     <<: *base
     profiles:
       - agent
+    network_mode: host
     environment:
       <<: *timezone
       KEY: "${BESZEL_AGENT_KEY:-}"
       TOKEN: "${BESZEL_AGENT_TOKEN:-}"
-      HUB_URL: http://beszel:8090
-      DOCKER_HOST: tcp://docker-socket-proxy:2375
-      DISABLE_SSH: "true"
-    networks:
-      - beszel-agent
-      - docker-monitor
+      HUB_URL: http://127.0.0.1:8090
+      LISTEN: /beszel_socket/beszel.sock
+      DOCKER_HOST: tcp://127.0.0.1:2375
+    volumes:
+      - ../../data/beszel-agent:/var/lib/beszel-agent
+      - beszel_socket:/beszel_socket
     depends_on:
       beszel:
         condition: service_healthy
@@ -112,6 +116,7 @@ networks:
   docker-monitor:
     name: monitoring-docker
     internal: true
-  beszel-agent:
-    name: beszel-agent
-    internal: true
+
+volumes:
+  beszel_socket:
+    name: beszel_socket
