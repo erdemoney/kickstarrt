@@ -39,14 +39,23 @@ verify with a forced transcode. The GPU must first be available to the VM/host a
 Proxmox, this can require PCI passthrough. If the stack is moved to a CPU-only host, disable hardware
 acceleration in Jellyfin.
 
+## Transcoding path
+
+Set Dashboard → **Playback** → **Transcoding path** to `/transcode` for both CPU and
+hardware-accelerated transcoding. This path is a tmpfs limited to 4 GiB and owned by the configured
+media UID/GID. The tmpfs uses host memory as files are written; it does not reserve the full 4 GiB up
+front. If it fills, transcoding can fail, but it will not consume additional root-disk space. HLS
+playback can retain generated segments during a session to support seeking.
+
+When migrating from the former disk-backed path, Compose leaves its old host directory and files in
+place. After Jellyfin has been recreated with the tmpfs, remove stale files from
+`/var/cache/kickstarrt/jellyfin-transcode` to reclaim that disk space; do not remove files from the
+directory while the old Jellyfin container is still using it.
+
 ## CPU-only playback
 
-On a CPU-only host such as the VPS, set Dashboard → **Playback** → **Transcoding path** to
-`/transcode`, a tmpfs limited to 4 GiB and owned by the configured media UID/GID. The tmpfs uses host
-memory as files are written; it does not reserve the full 4 GiB up front. If it fills, transcoding can
-fail, but it will not consume additional root-disk space. HLS playback can retain generated segments
-during a session to support seeking. Then disable video transcoding for every user: Dashboard →
-**Users** → edit a user → **Access** → **Media playback**.
+On a CPU-only host such as the VPS, disable video transcoding for every user: Dashboard → **Users** →
+edit a user → **Access** → **Media playback**.
 
 | Playback setting | Value |
 | --- | --- |
@@ -58,11 +67,6 @@ Repeat for each user; new users inherit the default, which allows video transcod
 video that needs re-encoding fails instead of consuming CPU and filling the transcode tmpfs, while
 remux and audio transcoding remain available. The shipped **Direct Play** profiles in
 [Recyclarr](recyclarr) favor formats compatible with this policy.
-
-When migrating from the former disk-backed path, Compose leaves its old host directory and files in
-place. After Jellyfin has been recreated with the tmpfs, remove stale files from
-`/var/cache/kickstarrt/jellyfin-transcode` to reclaim that disk space; do not remove files from the
-directory while the old Jellyfin container is still using it.
 
 ## Chapter images and Trickplay
 
