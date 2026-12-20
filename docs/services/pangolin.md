@@ -35,11 +35,12 @@ itself remains stopped unless the profile is explicitly enabled.
 
 ## Configure Newt
 
-1. In Pangolin, create a site and copy its endpoint, ID, and secret.
-2. Run `just init` and choose `local` when asked for the deployment mode. It stores the endpoint,
-   ID, and secret in the ignored `stacks/media-server/.env` file and sets
-   `COMPOSE_PROFILES=pangolin`. The site secret is entered without echo. Choose `vps-only` to
-   disable the connector profile. `just init --force` re-prompts these values.
+1. In Pangolin, create a site and copy its ID and secret.
+2. Run `just init` and choose `local` when asked for the deployment mode. It derives
+   `PANGOLIN_ENDPOINT=https://pangolin.<DOMAIN>`, stores it with the site ID and secret in the
+   ignored `stacks/media-server/.env` file, and sets `COMPOSE_PROFILES=pangolin`. The site secret is
+   entered without echo. Choose `vps-only` to disable the connector profile.
+   `just init --force` re-prompts the site ID and secret.
 3. Create two HTTP(S) resources in Pangolin, targeting the service names and ports above. **Enable
    SSL on both public resources**: Pangolin then serves them over HTTPS and redirects HTTP requests
    to HTTPS. With SSL disabled, a resource may be available over plain HTTP. This setting is

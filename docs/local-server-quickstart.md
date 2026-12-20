@@ -110,9 +110,9 @@ just init
 ```
 
 When `just init` asks for the deployment mode, choose `local`. It detects the local Tailscale
-address, configures the service domain, creates the private stack `.env` files, and prompts for the
-Pangolin endpoint, site ID, and site secret. The secret is entered without echo. In
-`stacks/traefik/.env`, set:
+address, configures the service domain, creates the private stack `.env` files, and derives the
+Pangolin endpoint as `https://pangolin.<DOMAIN>`. It prompts for the site ID and site secret; the
+secret is entered without echo. In `stacks/traefik/.env`, set:
 
 ```dotenv
 PUBLIC_BIND=127.0.0.1
@@ -141,12 +141,13 @@ for the dashboard; the remaining names under `DOMAIN` continue to resolve to the
 
 ## 4. Connect the local server to Pangolin
 
-In the Pangolin dashboard, create a site and use its endpoint, ID, and secret when prompted by
-`just init`. They are stored in the ignored `stacks/media-server/.env` file:
+In the Pangolin dashboard, create a site and use its ID and secret when prompted by `just init`.
+The endpoint is derived from `DOMAIN` as `https://pangolin.<DOMAIN>`. These values are stored in the
+ignored `stacks/media-server/.env` file:
 
 ```dotenv
 COMPOSE_PROFILES=pangolin
-PANGOLIN_ENDPOINT=https://<pangolin-dashboard-hostname>
+PANGOLIN_ENDPOINT=https://pangolin.<DOMAIN>
 NEWT_ID=<site-id>
 NEWT_SECRET=<site-secret>
 ```
