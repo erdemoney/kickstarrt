@@ -112,15 +112,11 @@ just init
 When `just init` asks for the deployment mode, choose `local`. It detects the local Tailscale
 address, configures the service domain, creates the private stack `.env` files, and derives the
 Pangolin endpoint as `https://pangolin.<DOMAIN>`. It prompts for the site ID and site secret; the
-secret is entered without echo. In `stacks/traefik/.env`, set:
-
-```dotenv
-PUBLIC_BIND=127.0.0.1
-```
-
-This keeps the local Traefik public entrypoint bound to loopback; its private entrypoint remains
-available on `TAILNET_IP`. Leave the routers tailnet-only unless you choose the optional LAN access
-mode described at the end of this guide.
+secret is entered without echo. In local mode, init defaults an unset `PUBLIC_BIND` to
+`127.0.0.1` and does not compare an existing value with the host's LAN address. This keeps local
+Traefik's public entrypoint bound to loopback by default; its private entrypoint remains available
+on `TAILNET_IP`. Leave the routers tailnet-only unless you choose the optional LAN access mode
+described at the end of this guide.
 
 ## 3. Point private administration at the local server
 
