@@ -1,17 +1,17 @@
 ---
-title: Quickstart
+title: VPS-only Quickstart
 nav_order: 2
 ---
 
-# Quickstart
+# VPS-only Quickstart
 
-The whole setup, in the order it has to happen. Every command you need is on this page; each
-step links to a deeper page for the how-it-works and troubleshooting.
+This guide deploys the entire stack on a VPS with direct Traefik ingress. For the alternative
+where media apps run on a local server behind Pangolin, use the
+[Local-server Quickstart](local-server-quickstart).
 
 The flow: bring up a fresh VPS, walk in over public SSH **once**, join the box to your
 Tailscale tailnet, choose the firewall model, then build the stack and set it up privately over
-the tailnet. With either model, keep the application routers tailnet-only until you deliberately
-publish a service.
+the tailnet. Keep the application routers tailnet-only until you deliberately publish a service.
 
 Before you start, have:
 
@@ -63,35 +63,23 @@ address is your SSH address from now on.
 The script leaves firewall setup untouched: it does not install UFW or `ufw-docker`, or change
 firewall rules. Choose the firewall model in [§6](#6-choose-the-firewall-model).
 
-### Set the box's time zone
+### Set the host time zone
 
-The stack bind-mounts the VPS's `/etc/localtime` into its containers, so schedules and log
-timestamps follow the **host's** zone — the overnight [maintenance](maintenance#scheduled-maintenance)
-timer and [back-catalog hunting](maintenance/hunt) runs default to 03:00 local. Do it now, before the first boot:
+Set the host's time zone so systemd maintenance, hunt, and backup timers run at the intended
+wall-clock time; their defaults are 03:00, 03:00, and 02:00 host-local time respectively
+([maintenance](maintenance#scheduled-maintenance)). This is independent of the containers: Compose
+passes the configured `TIMEZONE` as `TZ`, without mounting the host's `/etc/localtime`, and
+`just init` defaults `TIMEZONE` to the host's current zone.
+
+Set it now, before running `just init`:
 
 ```bash
 sudo timedatectl set-timezone America/Los_Angeles   # your IANA zone, e.g. America/Los_Angeles or UTC
 timedatectl                                         # confirm: Time zone + System clock synchronized
 ```
 
-Use the **IANA name** for the region you live in — not an offset or abbreviation. The zone
-database carries the DST rules, so tracked offsets switch every season automatically. Provider
-images ship as **UTC**, which is a fine choice if you want one. The `System clock synchronized: yes`
-line is NTP (`systemd-timesyncd`, on by default on Debian and Ubuntu): a wrong *clock* is a sync
-problem, a wrong *hour* is a zone problem.
-
-A container keeps the zone file it was created with, so on a stack that's already running, change
-the zone and then recreate it:
-
-```bash
-just down && just up
-```
-
-Check that a container agrees with the host:
-
-```bash
-docker compose -f stacks/media-server/compose.yaml exec jellyfin date
-```
+Use an **IANA time zone name**, not an offset or abbreviation. Choose `Etc/UTC` if you want the
+host timers to run on UTC; otherwise use the IANA zone for your local wall-clock schedule.
 
 ## 3. Verify SSH over the tailnet
 
@@ -157,9 +145,10 @@ type `?` for a short explanation, an example, and the relevant documentation ref
 
 - `TAILNET_IP` is auto-filled from `tailscale ip -4`; if the configured address later differs,
   init detects the drift and asks before updating it. Update the Tailscale DNS nameserver too.
-- `TIMEZONE` is prompted with the timezone resolved from host `/etc/localtime` as its default.
-  It is passed as `TZ` across the containers. If the host timezone later changes, init detects the
-  drift and offers to update participating stack `.env`s.
+- `TIMEZONE` is prompted with the host timezone as its default and passed as `TZ` to the containers;
+  they do not depend on the host's `/etc/localtime`. If the host timezone later changes, init detects
+  the drift and offers to update participating stack `.env`s; run `just up` to recreate containers
+  with the new setting.
 - `PUBLIC_BIND` is detected from the default route; if it later differs, init asks before
   changing it. On Oracle Cloud this can be the private VCN/VNIC address, not the public address.
 - `CROWDSEC_BOUNCER_API_KEY` is generated for you (random 32-byte key).
@@ -168,11 +157,12 @@ type `?` for a short explanation, an example, and the relevant documentation ref
 - `ENV_PUID`/`ENV_PGID` use the running user's uid/gid, so container files match your user
   (fallback `1000` if you run as root). If an existing installation uses different IDs, init
   reports the mismatch and keeps them; `just init --force` can explicitly replace them.
-- `JELLYFIN_DRI_PATH` is detected from `/dev/dri`: `just init` defaults to `/dev/dri` only when
-  sysfs identifies an Intel or AMD render device; otherwise it defaults to `/dev/null`. If a render
-  node exists but its vendor is unknown or unsupported, you can explicitly select `/dev/dri` after
-  verifying compatibility. Compose maps the selected path to the same path inside Jellyfin. Use
-  `just init --force` to reselect after changing hosts or GPU hardware. See
+- `JELLYFIN_DRI_PATH` is detected from `/dev/dri`: `just init` selects `/dev/null` without prompting
+  when no render node exists. On first setup (or when forced), it prompts for a choice only when a
+  render node is present, defaulting to `/dev/dri` only when sysfs identifies an Intel or AMD render
+  device. If a render node exists but its vendor is unknown or unsupported, you can explicitly select
+  `/dev/dri` after verifying compatibility. Compose maps the selected path to the same path inside
+  Jellyfin. Use `just init --force` to reselect after changing hosts or GPU hardware. See
   [Jellyfin hardware acceleration](services/jellyfin#hardware-acceleration).
 - An optional username/password prompt writes `TRAEFIK_DASHBOARD_CREDENTIALS` for the
   [Traefik dashboard](services/traefik#configuration-and-dashboard).

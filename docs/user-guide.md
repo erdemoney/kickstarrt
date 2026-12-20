@@ -1,6 +1,6 @@
 ---
 title: User guide
-nav_order: 9
+nav_order: 10
 ---
 
 # Jellyfin and Seerr: user guide

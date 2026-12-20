@@ -1,6 +1,6 @@
 ---
 title: Cloudflare
-nav_order: 5
+nav_order: 6
 ---
 
 # Cloudflare: DNS and certificates

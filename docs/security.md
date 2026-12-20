@@ -1,6 +1,6 @@
 ---
 title: Security
-nav_order: 12
+nav_order: 13
 ---
 
 # Security overview
@@ -18,8 +18,17 @@ them enabled as an additional layer.
 
 Only Jellyfin and Seerr can be published, when needed; their public routers are disabled by default.
 Admin panels such as Radarr, Sonarr, Prowlarr, Bazarr, and InfiniDysk are always tailnet-only.
-Enabling an eligible router, adding its DNS record, and opening the firewall are separate, deliberate
-steps. Cloudflare provides DNS and certificate validation; public traffic goes directly to the VPS.
+In the standard VPS-only mode, enabling an eligible router, adding its DNS record, and opening the
+firewall are separate, deliberate steps. Cloudflare provides DNS and certificate validation; public
+traffic goes directly to the VPS.
+
+For an optional local-server deployment, Pangolin on the VPS is the public edge and the
+[`pangolin` Newt profile](services/pangolin) creates an outbound tunnel to Jellyfin and Seerr only.
+It does not publish home-router ports or route the home LAN. Install CrowdSec at the Pangolin edge
+with the installer's `--crowdsec` option; this is required for the local-server deployment because
+the local Traefik/CrowdSec stack cannot block requests before they reach Pangolin. The local stack
+continues to protect private/tailnet access and optional direct LAN access. See the
+[Pangolin setup guide](local-server-quickstart#1-install-pangolin-on-the-vps).
 
 ## What protects incoming traffic
 

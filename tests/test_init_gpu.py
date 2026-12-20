@@ -125,7 +125,7 @@ class JellyfinDeviceTests(unittest.TestCase):
             self.assertEqual(env.get("JELLYFIN_DRI_PATH"), JELLYFIN_GPU_PATH)
             self.assertIn("JELLYFIN_DRI_PATH", changes)
 
-    def test_init_defaults_to_null_path_without_gpu(self):
+    def test_init_skips_prompt_and_defaults_to_null_path_without_gpu(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             env = EnvFile(Path(temp_dir) / ".env")
             changes = []
@@ -135,15 +135,30 @@ class JellyfinDeviceTests(unittest.TestCase):
                     return_value=JELLYFIN_CPU_PATH,
                 ),
                 patch("scripts.init.has_jellyfin_render_node", return_value=False),
-                patch(
-                    "scripts.init.prompt",
-                    side_effect=lambda _details, **kwargs: kwargs["validator"](
-                        kwargs["default"]
-                    ),
-                ),
+                patch("scripts.init.prompt") as prompt,
             ):
                 configure_jellyfin_device(env, changes)
+            prompt.assert_not_called()
             self.assertEqual(env.get("JELLYFIN_DRI_PATH"), JELLYFIN_CPU_PATH)
+            self.assertIn("JELLYFIN_DRI_PATH", changes)
+
+    def test_force_skips_prompt_without_render_node_and_disables_old_gpu_path(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            env = EnvFile(Path(temp_dir) / ".env")
+            env.set("JELLYFIN_DRI_PATH", JELLYFIN_GPU_PATH)
+            changes = []
+            with (
+                patch(
+                    "scripts.init.detect_jellyfin_device",
+                    return_value=JELLYFIN_CPU_PATH,
+                ),
+                patch("scripts.init.has_jellyfin_render_node", return_value=False),
+                patch("scripts.init.prompt") as prompt,
+            ):
+                configure_jellyfin_device(env, changes, force=True)
+            prompt.assert_not_called()
+            self.assertEqual(env.get("JELLYFIN_DRI_PATH"), JELLYFIN_CPU_PATH)
+            self.assertIn("JELLYFIN_DRI_PATH", changes)
 
     def test_init_defaults_to_none_for_unrecognized_render_node(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -1,6 +1,6 @@
 ---
 title: Maintenance
-nav_order: 16
+nav_order: 17
 has_children: true
 ---
 
@@ -43,10 +43,11 @@ the same checks plus a full-history secret scan.
 ## Scheduled maintenance
 
 The optional systemd timer applies merged Renovate updates during a quiet window. Its default is
-03:00 **host-local time**; the timer runs on the host and follows the VPS time zone
-([Quickstart](quickstart#set-the-boxs-time-zone)). The separate restic backup timer defaults to
-02:00 so the nightly backup and prune finish before the 03:00 maintenance window and the newest
-snapshot is the pre-update rollback point; see [Backups](maintenance/backups).
+03:00 **host-local time**; the timer runs on the host and follows its time zone. The separate
+restic backup timer defaults to 02:00 so the nightly backup and prune finish before the 03:00
+maintenance window and the newest snapshot is the pre-update rollback point; see
+[Backups](maintenance/backups). The host timezone determines the timers' local wall-clock times;
+see the [VPS-only Quickstart](quickstart#set-the-host-time-zone).
 
 ```bash
 just maintenance-schedule

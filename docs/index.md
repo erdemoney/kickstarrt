@@ -5,9 +5,15 @@ nav_order: 1
 
 # kickstArrt
 
-A public-IP media stack run through Docker on a VPS, with a single GitHub repo as the source
-of truth for compose files, configs that live in code, and all setup/ops documentation. It uses
-direct Traefik `:443` ingress (Cloudflare is DNS-only) and is designed for CPU-only VPS hosts.
+The default deployment runs the media stack on a VPS with direct Traefik ingress. An optional
+local-server deployment keeps the apps at home and uses Pangolin on a VPS for public access. Both
+use this repo as the source of truth for Compose files, configs that live in code, and setup/ops
+documentation.
+
+The standard VPS-only path uses direct Traefik `:443` ingress (Cloudflare is DNS-only) and is
+designed for CPU-only VPS hosts.
+
+**Standard VPS-only deployment**
 
 ```text
            Internet                                                     Tailnet
@@ -37,15 +43,19 @@ them from your Usenet provider and imports symlinks into the library → Jellyfi
 InfiniDysk's FUSE mount; Seerr handles user requests and Maintainerr can apply operator-defined
 cleanup rules.
 
-## The access model
+## VPS-only access model
 
-The one fact to hold onto throughout setup, stated once here: when public access is enabled, the
-box answers the public internet from **exactly one serving port — `443` (Traefik)**, plus `80`
-as a pure `http → https` redirect, and both are opened deliberately as the
+In the standard VPS-only deployment, when public access is enabled, the box answers the public
+internet from **exactly one serving port — `443` (Traefik)**, plus `80` as a pure `http → https`
+redirect, and both are opened deliberately as the
 [last setup step](quickstart#12-go-public-last). **The DNS resolver and all admin panels are
 tailnet-only**; SSH follows the firewall policy you chose, reached by name via [Tailscale](tailscale).
-The whole setup runs inside that private window — the reasoning behind these choices is
-collected in the [FAQ](faq).
+The whole setup runs inside that private window — the reasoning behind these choices is collected
+in the [FAQ](faq).
+
+In the local-server deployment, Pangolin is the public edge on the VPS and Newt makes an outbound
+tunnel to Jellyfin and Seerr at home. Local Traefik serves private access over Tailscale by default,
+with optional direct access for LAN devices; see the [Local-server Quickstart](local-server-quickstart).
 
 **HTTPS comes out of the box.** Traefik's ACME provider issues a **Let's Encrypt wildcard
 certificate for `*.DOMAIN`** via the Cloudflare DNS-01 challenge (`CLOUDFLARE_DNS_TOKEN`),
@@ -96,7 +106,8 @@ Read the pages in order for a first deploy; after that they're reference.
 
 | Page | What it covers |
 | --- | --- |
-| [Quickstart](quickstart) | Ordered walkthrough: tailnet access, firewall, initialization, first boot, app setup, and public access. |
+| [VPS-only Quickstart](quickstart) | Ordered walkthrough for direct Traefik ingress on a VPS. |
+| [Local-server Quickstart](local-server-quickstart) | Pangolin on a VPS, with the media stack and optional Newt connector at home. |
 | [VPS Setup](vps-setup) | General provider checklist, [Oracle Cloud](vps-setup/oracle-cloud), and [other providers](vps-setup/other-providers). |
 | [Tailscale](tailscale) | Private administration, tailnet access, and split DNS. |
 | [Cloudflare](cloudflare) | Domain setup, DNS-only service records, and certificate API token. |

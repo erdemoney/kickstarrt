@@ -11,6 +11,11 @@ Docker network and binds its public and tailnet entrypoints to separate host IPs
 are opt-in; management services remain tailnet-only. For the complete security model, see
 [Security](../security) and [Tailscale](../tailscale).
 
+This page's Internet-public routing instructions apply to the **VPS-only deployment**. In
+local-server mode, Pangolin handles Internet access while local Traefik serves tailnet access by
+default; direct LAN access is an optional configuration in the
+[Local-server Quickstart](../local-server-quickstart#7-optional-lan-access-without-tailscale).
+
 ## Public access
 
 Public traffic follows **Cloudflare DNS-only record → VPS public IP `:443` → Traefik → service**.

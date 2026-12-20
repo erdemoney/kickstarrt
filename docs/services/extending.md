@@ -45,9 +45,9 @@ service name, for example `http://sonarr:8989`; they should not use public hostn
    backup scope. Do not bind-mount the repository source tree.
 4. Run the container with `ENV_PUID`/`ENV_PGID` where the image supports them, and document any
    ownership or elevated capability requirement.
-5. Mount the host's time zone read-only (`/etc/localtime:/etc/localtime:ro`) so schedules and log
-   timestamps follow the VPS's local time, like the rest of the stack
-   ([Quickstart → Set the box's time zone](../quickstart#set-the-boxs-time-zone)).
+5. Pass the configured time zone as `TZ: ${TIMEZONE:?run just init first}` for services that use it.
+   The stack configures container time zones with `TZ`; do not bind-mount the host's
+   `/etc/localtime`.
 6. Add a healthcheck when the image exposes a reliable local endpoint or command.
 7. Keep the service on the internal network unless another container needs to reach it.
 8. Expose it through Traefik only when necessary. Admin services should use the

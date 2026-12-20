@@ -89,10 +89,11 @@ update service:
     set -euo pipefail
     found=0
     for s in {{ stack_list }}; do
-        if docker compose -f "stacks/$s/compose.yaml" config --services | grep -qx "{{ service }}"; then
+        if docker compose --profile '*' \
+            -f "stacks/$s/compose.yaml" config --services | grep -qx "{{ service }}"; then
             echo "-- $s/{{ service }}"
-            docker compose -f "stacks/$s/compose.yaml" pull "{{ service }}"
-            docker compose -f "stacks/$s/compose.yaml" up -d --remove-orphans "{{ service }}"
+            docker compose --profile '*' -f "stacks/$s/compose.yaml" pull "{{ service }}"
+            docker compose --profile '*' -f "stacks/$s/compose.yaml" up -d --remove-orphans "{{ service }}"
             found=1
             break
         fi
@@ -160,11 +161,11 @@ shell service:
     fi
     exec docker exec -it "$cid" sh
 
-# Tear the whole stack down
+# Tear the whole stack down, including services in optional Compose profiles.
 down:
     @for s in {{ stack_list }}; do \
         echo "-- $s" \
-        && docker compose -f "stacks/$s/compose.yaml" down || exit 1 \
+        && docker compose --profile '*' -f "stacks/$s/compose.yaml" down || exit 1 \
     ; done
 
 # This is also the entry point used by the optional overnight systemd timer.

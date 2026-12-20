@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# bootstrap.sh - one-shot bootstrap for a fresh VPS (see docs/quickstart.md).
+# bootstrap.sh - one-shot bootstrap for a fresh server (see the deployment Quickstart).
 #
 # Installs, idempotently: Tailscale, git, just, Docker (with the compose
 # plugin), and adds the invoking user to the `docker` group. Only needs curl.
@@ -11,7 +11,7 @@
 #
 # At the end the script joins the box to your tailnet: it prints the auth URL
 # and waits up to 120s for you to approve it, then prints the box's tailnet
-# address - your only SSH address. Approval is always yours; if the window
+# address for SSH over Tailscale. Approval is always yours; if the window
 # passes, it falls back to printing the manual `sudo tailscale up` step.
 #
 # It deliberately does NOT install UFW or ufw-docker, or touch any firewall
@@ -211,15 +211,15 @@ main() {
     printf '\n'
     if [ -n "$TS_IP" ]; then
         if [ "$REAL_USER" = root ]; then
-            printf '   ssh <you>@%s   # your only SSH address (OCI default: ubuntu)\n' "$TS_IP"
+            printf '   ssh <you>@%s   # SSH over Tailscale (OCI default: ubuntu)\n' "$TS_IP"
         else
-            printf '   ssh %s@%s   # your only SSH address\n' "$REAL_USER" "$TS_IP"
+            printf '   ssh %s@%s   # SSH over Tailscale\n' "$REAL_USER" "$TS_IP"
         fi
     else
         printf '   1. sudo tailscale up   # approve the URL it prints\n'
-        printf '   2. tailscale ip -4     # your only SSH address\n'
+        printf '   2. tailscale ip -4     # tailnet address for SSH over Tailscale\n'
     fi
-    msg 'then continue with docs/quickstart.md: Section 3 to verify SSH over the tailnet, then'
-    msg 'Section 6 covers the firewall choice: provider firewall mode or explicit UFW setup.'
+    msg 'Prerequisites installed. Continue with the Quickstart for your deployment:'
+    msg 'VPS-only: docs/quickstart.md | Local-server: docs/local-server-quickstart.md'
 }
 main "$@"
