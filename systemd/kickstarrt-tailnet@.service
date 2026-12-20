@@ -1,0 +1,20 @@
+[Unit]
+Description=Start kickstArrt tailnet services
+Requires=docker.service tailscaled.service
+After=network-online.target docker.service tailscaled.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=%i
+WorkingDirectory=%h/docker/kickstarrt
+ExecStartPre=/bin/sh -c 'until ip -4 -o addr show dev tailscale0 | grep -q "inet "; do sleep 1; done'
+ExecStart=/usr/bin/docker compose -f stacks/traefik/compose.yaml up -d traefik coredns
+TimeoutStartSec=5min
+Restart=on-failure
+RestartSec=15s
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
