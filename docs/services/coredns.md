@@ -11,21 +11,19 @@ CoreDNS is the small DNS resolver in the `traefik` stack. Tailscale split DNS se
 This lets tailnet devices open services at `https://<service>.<DOMAIN>`; it does not publish public
 DNS records.
 
-If the Pangolin dashboard hostname is also under `DOMAIN`, set
-`PANGOLIN_DASHBOARD_DOMAIN` and `PANGOLIN_VPS_TAILNET_IP` in `stacks/traefik/.env`. CoreDNS then
-answers that exact hostname with the Pangolin VPS's tailnet IP instead. Public DNS for the dashboard
-must still point to the VPS's public IP. Leave both settings blank when no exception is needed.
-See [Tailscale](../tailscale) for client-side setup.
+The exact hostname `pangolin.<DOMAIN>` is forwarded to the configured upstream DNS resolver instead.
+This lets public DNS direct tailnet clients to the Pangolin VPS's public IP without extra per-host
+settings. Keep its public A record DNS-only and pointing to the VPS. Other names under `DOMAIN`
+continue to resolve to this server's tailnet IP. See [Tailscale](../tailscale) for client-side setup.
 
 The tracked Corefile is `data/coredns/Corefile`. The container substitutes `DOMAIN` and
-`TAILNET_IP` from its environment and binds DNS to `TAILNET_IP:53` only. The optional Pangolin
-exception uses `PANGOLIN_DASHBOARD_DOMAIN` and `PANGOLIN_VPS_TAILNET_IP`. `just init` sets the local
+`TAILNET_IP` from its environment and binds DNS to `TAILNET_IP:53` only. `just init` sets the local
 tailnet address, and `just health` checks the Corefile and container state.
 
 To verify from a tailnet device, resolve a service name, for example `radarr.<DOMAIN>`; it should
-return this server's tailnet IP. When configured, the exact Pangolin dashboard hostname should
-instead return the VPS's tailnet IP. The stack's split-DNS suffix is dedicated to this setup. DNS
-lookups fail until the resolver is running after first boot.
+return this server's tailnet IP. `pangolin.<DOMAIN>` should resolve using the public DNS record to the
+VPS's public IP. The stack's split-DNS suffix is dedicated to this setup. DNS lookups fail until the
+resolver is running after first boot.
 
 If resolution fails, confirm CoreDNS is running with:
 

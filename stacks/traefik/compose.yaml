@@ -130,8 +130,6 @@ services:
       <<: *timezone
       DOMAIN: ${DOMAIN:?set DOMAIN in the stack .env}
       TAILNET_IP: ${TAILNET_IP:?set TAILNET_IP in the stack .env}
-      PANGOLIN_DASHBOARD_DOMAIN: ${PANGOLIN_DASHBOARD_DOMAIN:-pangolin-disabled.invalid}
-      PANGOLIN_VPS_TAILNET_IP: ${PANGOLIN_VPS_TAILNET_IP:-127.0.0.1}
     # Docker-published DNS bypasses UFW INPUT; UFW mode requires ufw-docker.
     ports:
       - ${TAILNET_IP:?set TAILNET_IP in the stack .env}:53:53/udp
