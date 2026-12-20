@@ -6,7 +6,8 @@ nav_order: 3
 # Local-server Quickstart
 
 This deployment keeps the media stack on a local server and uses Pangolin on a public VPS for
-internet access:
+internet access. Administrators use Tailscale by default; an optional LAN-only route is covered at
+the end of this guide:
 
 ```text
 Users → Pangolin VPS → outbound Newt tunnel → Jellyfin / Seerr at home
@@ -108,8 +109,8 @@ PUBLIC_BIND=127.0.0.1
 ```
 
 This keeps the local Traefik public entrypoint bound to loopback; its private entrypoint remains
-available on `TAILNET_IP`. Do not enable the local Traefik public routers with `just public` in this
-deployment.
+available on `TAILNET_IP`. Leave the routers tailnet-only unless you choose the optional LAN access
+mode described at the end of this guide.
 
 ## 3. Point private administration at the local server
 
@@ -168,8 +169,9 @@ Create two HTTP(S) resources in Pangolin and set their targets to:
 | Seerr | `http://seerr:5055` |
 
 Add DNS-only A records for the public Jellyfin and Seerr hostnames, pointing them to the Pangolin
-VPS (for example, `watch.<DOMAIN>` and `requests.<DOMAIN>`). Do not enable the local Traefik public
-routers or forward ports from your home router.
+VPS (for example, `watch.<DOMAIN>` and `requests.<DOMAIN>`). For this Internet ingress path, leave
+the local Traefik public routers disabled and do not forward ports from your home router. For
+optional direct LAN access, see the next section.
 
 Keep Jellyfin and Seerr authentication enabled. Pangolin's default SSO may not work with native
 Jellyfin TV/mobile clients; test those clients and configure the Jellyfin resource's Pangolin auth
@@ -178,6 +180,40 @@ policy accordingly.
 On tailnet devices, CoreDNS resolves names under `DOMAIN` directly to the local server. That is a
 private bypass to local Traefik; public users resolve the DNS-only records to Pangolin and traverse
 Newt. Test the public route from a device that is **not** on your tailnet, including actual playback.
+
+## 7. Optional: LAN access without Tailscale
+
+This gives devices on your trusted home LAN a direct route through local Traefik. Internet users
+still reach Pangolin; this setup does not require a home-router port-forward. Leave any such
+forwarding disabled.
+
+1. Give the local server a stable, private LAN IPv4 address (for example, with a DHCP reservation).
+2. In `stacks/traefik/.env`, change `PUBLIC_BIND=127.0.0.1` to that LAN address, such as
+   `PUBLIC_BIND=192.168.1.20`. Do not use `0.0.0.0` or a public address. Apply the new port binding:
+
+   ```bash
+   just up
+   ```
+
+3. Enable the Jellyfin and Seerr routers on local Traefik:
+
+   ```bash
+   just public enable jellyfin seerr
+   ```
+
+   This enables the `https` and `https-tailnet` entrypoints for those apps. Despite the command's
+   “public” name, the `https` listener is bound only to the LAN address you configured.
+4. Configure your LAN DNS resolver (such as your router or Pi-hole) with local overrides mapping
+   `watch.<DOMAIN>` and `requests.<DOMAIN>` to the server's LAN address. Keep the public Cloudflare
+   records pointing to the Pangolin VPS. Tailscale devices continue to use CoreDNS and the server's
+   `TAILNET_IP`.
+5. If a host firewall is enabled, allow TCP `80` and `443` only from your trusted LAN subnet; Docker
+   published ports may need Docker-aware firewall rules. See the
+   [VPS-only Quickstart's UFW notes](quickstart#6-choose-the-firewall-model) and adapt the source
+   range. Do not add home-router port forwards.
+
+Test the LAN URLs from a device that is not connected to Tailscale. Keep Jellyfin and Seerr
+authentication enabled; LAN reachability is not a substitute for application authentication.
 
 For ongoing updates, keep `COMPOSE_PROFILES=pangolin` set on the local server so `just update-all`
 includes Newt. The Pangolin VPS stack is updated separately using its generated Compose project.

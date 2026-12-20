@@ -26,7 +26,8 @@ For an optional local-server deployment, Pangolin on the VPS is the public edge 
 [`pangolin` Newt profile](services/pangolin) creates an outbound tunnel to Jellyfin and Seerr only.
 It does not publish home-router ports or route the home LAN. Pangolin's installer does not install
 CrowdSec; if you choose to use CrowdSec for public traffic, configure it at the Pangolin edge.
-The local Traefik/CrowdSec stack continues to protect private/tailnet access.
+The local Traefik/CrowdSec stack continues to protect private/tailnet access and optional direct
+LAN access.
 
 ## What protects incoming traffic
 

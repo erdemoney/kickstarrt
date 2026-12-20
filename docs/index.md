@@ -54,8 +54,8 @@ The whole setup runs inside that private window — the reasoning behind these c
 in the [FAQ](faq).
 
 In the local-server deployment, Pangolin is the public edge on the VPS and Newt makes an outbound
-tunnel to Jellyfin and Seerr at home. Local Traefik remains available privately over Tailscale;
-see the [Local-server Quickstart](local-server-quickstart).
+tunnel to Jellyfin and Seerr at home. Local Traefik serves private access over Tailscale by default,
+with optional direct access for LAN devices; see the [Local-server Quickstart](local-server-quickstart).
 
 **HTTPS comes out of the box.** Traefik's ACME provider issues a **Let's Encrypt wildcard
 certificate for `*.DOMAIN`** via the Cloudflare DNS-01 challenge (`CLOUDFLARE_DNS_TOKEN`),
