@@ -13,6 +13,8 @@ The flow: bring up a fresh VPS, walk in over public SSH **once**, join the box t
 Tailscale tailnet, choose the firewall model, then build the stack and set it up privately over
 the tailnet. Keep the application routers tailnet-only until you deliberately publish a service.
 
+## Before you start
+
 Before you start, have:
 
 - **A VPS** — any provider, ≥ 2 vCPU / 4 GB RAM ([sizing](index)), with SSH access you can
