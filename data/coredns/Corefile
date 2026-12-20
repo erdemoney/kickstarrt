@@ -1,7 +1,9 @@
 pangolin.{$DOMAIN}:53 {
     # Resolve the dashboard using public DNS so tailnet clients follow the VPS's
     # DNS-only public record. The suffix is already required for Pangolin TLS.
-    forward . /etc/resolv.conf
+    # Do not use the host resolver here: Tailscale split DNS routes DOMAIN back
+    # to this CoreDNS instance. Use public resolvers to avoid a forwarding loop.
+    forward . 1.1.1.1 1.0.0.1
 }
 
 .:53 {
