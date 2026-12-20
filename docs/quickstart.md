@@ -143,6 +143,9 @@ Now run `just init` — it creates each stack's private `.env`, detects safe def
 the values it writes, and prompts only for the settings that need a decision. At any value prompt,
 type `?` for a short explanation, an example, and the relevant documentation reference.
 
+- Choose `vps-only` for the standard deployment; this is the default on a fresh install. Choose
+  `local` only when this machine is your home server and Pangolin runs on a separate public VPS.
+  Local mode prompts for the Pangolin site endpoint, ID, and secret and enables Newt.
 - `TAILNET_IP` is auto-filled from `tailscale ip -4`; if the configured address later differs,
   init detects the drift and asks before updating it. Update the Tailscale DNS nameserver too.
 - `TIMEZONE` is prompted with the host timezone as its default and passed as `TZ` to the containers;

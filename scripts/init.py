@@ -15,6 +15,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import (
@@ -94,7 +95,14 @@ def prompt(
 ) -> str:
     """Prompt with inline help and retryable validation."""
     while True:
-        suffix = f" [{current}]" if current else (f" [{default}]" if default else "")
+        if secret:
+            suffix = (
+                " [configured]" if current else (f" [{default}]" if default else "")
+            )
+        else:
+            suffix = (
+                f" [{current}]" if current else (f" [{default}]" if default else "")
+            )
         try:
             answer = (
                 getpass.getpass(f"{details.label}{suffix} (or ? for help): ")
@@ -135,6 +143,102 @@ def valid_ip(value: str, label: str) -> str:
         return str(ipaddress.ip_address(value.strip()))
     except ValueError as exc:
         raise ScriptError(f"invalid {label}: {value!r}") from exc
+
+
+def valid_deployment_mode(value: str) -> str:
+    mode = value.strip().lower()
+    if mode in {"vps", "vps-only"}:
+        return "vps-only"
+    if mode == "local":
+        return mode
+    raise ScriptError("enter vps-only or local")
+
+
+def valid_pangolin_endpoint(value: str) -> str:
+    value = value.strip()
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ScriptError("enter a valid HTTPS Pangolin dashboard URL") from exc
+    if (
+        parsed.scheme.lower() != "https"
+        or not hostname
+        or parsed.username
+        or parsed.password
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ScriptError(
+            "enter an HTTPS dashboard URL, such as https://pangolin.example.com"
+        )
+    try:
+        hostname = validate_hostname(hostname, "Pangolin endpoint hostname")
+    except ScriptError as exc:
+        raise ScriptError("enter a valid HTTPS Pangolin dashboard URL") from exc
+    authority = hostname if port is None else f"{hostname}:{port}"
+    return f"https://{authority}"
+
+
+def valid_newt_value(value: str, label: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ScriptError(f"{label} must not be empty")
+    return value
+
+
+def configure_pangolin(media: EnvFile, changes: list[str], *, force: bool) -> None:
+    """Configure the optional Newt connector for local-server deployments."""
+    configured_mode = (
+        "local" if media.get("COMPOSE_PROFILES") == "pangolin" else "vps-only"
+    )
+    mode = prompt(
+        DEPLOYMENT_MODE_PROMPT,
+        current=configured_mode,
+        validator=valid_deployment_mode,
+    )
+    if mode == "vps-only":
+        if media.unset("COMPOSE_PROFILES"):
+            changes.append("COMPOSE_PROFILES")
+        return
+
+    if media.set("COMPOSE_PROFILES", "pangolin"):
+        changes.append("COMPOSE_PROFILES")
+
+    settings = (
+        ("PANGOLIN_ENDPOINT", PANGOLIN_ENDPOINT_PROMPT, valid_pangolin_endpoint, False),
+        (
+            "NEWT_ID",
+            NEWT_ID_PROMPT,
+            lambda value: valid_newt_value(value, "Pangolin site ID"),
+            False,
+        ),
+        (
+            "NEWT_SECRET",
+            NEWT_SECRET_PROMPT,
+            lambda value: valid_newt_value(value, "Pangolin site secret"),
+            True,
+        ),
+    )
+    for key, details, validator, secret in settings:
+        current = media.get(key)
+        if current and not force:
+            try:
+                validator(current)
+            except ScriptError as exc:
+                print(f"Invalid existing value for {key}: {exc}")
+            else:
+                continue
+        value = prompt(
+            details,
+            current=current,
+            secret=secret,
+            validator=validator,
+        )
+        if media.set(key, value):
+            changes.append(key)
 
 
 def valid_timezone(value: str) -> str:
@@ -197,6 +301,31 @@ DOMAIN_PROMPT = Prompt(
     "The base domain used for every service hostname and TLS certificate.",
     "example.com",
     "docs/quickstart.md#4-fork-clone-and-fill-the-secrets",
+)
+DEPLOYMENT_MODE_PROMPT = Prompt(
+    "Deployment mode (vps-only or local)",
+    "Choose vps-only for a public VPS running the full stack, or local for a home "
+    "server that publishes Jellyfin and Seerr through Pangolin.",
+    "vps-only or local",
+    "docs/local-server-quickstart.md",
+)
+PANGOLIN_ENDPOINT_PROMPT = Prompt(
+    "Pangolin endpoint",
+    "The HTTPS dashboard endpoint shown in the Pangolin site's Newt configuration.",
+    "https://pangolin.example.com",
+    "docs/services/pangolin.md#configure-newt",
+)
+NEWT_ID_PROMPT = Prompt(
+    "Pangolin site ID",
+    "The site ID from the Newt configuration in Pangolin.",
+    "paste the site ID",
+    "docs/services/pangolin.md#configure-newt",
+)
+NEWT_SECRET_PROMPT = Prompt(
+    "Pangolin site secret",
+    "The secret from the Newt configuration in Pangolin. It is stored in the private media-server .env.",
+    "paste the site secret",
+    "docs/services/pangolin.md#configure-newt",
 )
 TAILNET_PROMPT = Prompt(
     "Tailscale IPv4 address",
@@ -562,6 +691,8 @@ def configure_env(force: bool) -> list[str]:
     create_env(ROOT / ".env.hunt.example", HUNT_ENV)
     restic = EnvFile(RESTIC_ENV)
     changes: list[str] = []
+
+    configure_pangolin(media, changes, force=force)
 
     domain = traefik.get("DOMAIN")
     if not domain:
