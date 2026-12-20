@@ -165,10 +165,11 @@ type `?` for a short explanation, an example, and the relevant documentation ref
   reports the mismatch and keeps them; `just init --force` can explicitly replace them.
 - `JELLYFIN_DRI_PATH` is detected from `/dev/dri`: `just init` selects `/dev/null` without prompting
   when no render node exists. On first setup (or when forced), it prompts for a choice only when a
-  render node is present, defaulting to `/dev/dri` only when sysfs identifies an Intel or AMD render
-  device. If a render node exists but its vendor is unknown or unsupported, you can explicitly select
-  `/dev/dri` after verifying compatibility. Compose maps the selected path to the same path inside
-  Jellyfin. Use `just init --force` to reselect after changing hosts or GPU hardware. See
+  render node is present, defaulting to the detected `/dev/dri/renderD*` node only when sysfs
+  identifies an Intel or AMD render device. If a render node exists but its vendor is unknown or
+  unsupported, you can explicitly select `/dev/dri` after verifying compatibility. Compose passes
+  the selected render node into Jellyfin. Use `just init --force` to reselect after changing hosts
+  or GPU hardware. See
   [Jellyfin hardware acceleration](services/jellyfin#hardware-acceleration).
 - An optional username/password prompt writes `TRAEFIK_DASHBOARD_CREDENTIALS` for the
   [Traefik dashboard](services/traefik#configuration-and-dashboard).

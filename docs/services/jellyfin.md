@@ -28,10 +28,11 @@ propagates the mount into Jellyfin; keep that mount path unchanged in the contai
 
 ## Hardware acceleration
 
-`just init` defaults to `/dev/dri` only when a render node is identified as Intel or AMD through
-sysfs. Other or unknown render devices default to `none`; you can explicitly choose `/dev/dri` if
-you have verified that the device and driver support Jellyfin's VA-API or Quick Sync path. On
-CPU-only hosts Compose maps `/dev/null` to `/dev/null`; it does not expose a fake render device.
+`just init` selects a specific `/dev/dri/renderD*` node only when sysfs identifies it as Intel or
+AMD. Other or unknown render devices default to `none`; you can explicitly choose `/dev/dri` if
+you have verified that a render node and driver support Jellyfin's VA-API or Quick Sync path. The
+selected render node, rather than the `/dev/dri` directory, is passed through to the container.
+On CPU-only hosts Compose maps `/dev/null` to `/dev/null`; it does not expose a fake render device.
 LinuxServer.io's image sets up access permissions for the mapped device, so no extra render-group
 setting is needed.
 

@@ -40,7 +40,7 @@ class JellyfinDeviceTests(unittest.TestCase):
             ):
                 self.assertEqual(
                     detect_jellyfin_device(dri_dir, sysfs_root),
-                    JELLYFIN_GPU_PATH,
+                    str(dri_dir / "renderD128"),
                 )
 
     def test_amd_render_node_selects_gpu_path(self):
@@ -57,7 +57,7 @@ class JellyfinDeviceTests(unittest.TestCase):
             with patch.object(Path, "is_char_device", return_value=True):
                 self.assertEqual(
                     detect_jellyfin_device(dri_dir, sysfs_root),
-                    JELLYFIN_GPU_PATH,
+                    str(render_node),
                 )
 
     def test_virtio_render_node_defaults_to_null_path(self):
@@ -109,6 +109,12 @@ class JellyfinDeviceTests(unittest.TestCase):
             JELLYFIN_GPU_PATH,
         )
 
+    def test_explicit_render_node_path_is_accepted(self):
+        self.assertEqual(
+            validate_jellyfin_device("/dev/dri/renderD129", render_node_available=True),
+            "/dev/dri/renderD129",
+        )
+
     def test_init_persists_detected_gpu_path(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             env = EnvFile(Path(temp_dir) / ".env")
@@ -116,13 +122,37 @@ class JellyfinDeviceTests(unittest.TestCase):
             with (
                 patch(
                     "scripts.init.detect_jellyfin_device",
-                    return_value=JELLYFIN_GPU_PATH,
+                    return_value="/dev/dri/renderD128",
                 ),
-                patch("scripts.init.has_jellyfin_render_node", return_value=True),
+                patch(
+                    "scripts.init.jellyfin_render_nodes",
+                    return_value=[Path("/dev/dri/renderD128")],
+                ),
                 patch("scripts.init.prompt", return_value=JELLYFIN_GPU_PATH),
             ):
                 configure_jellyfin_device(env, changes)
-            self.assertEqual(env.get("JELLYFIN_DRI_PATH"), JELLYFIN_GPU_PATH)
+            self.assertEqual(env.get("JELLYFIN_DRI_PATH"), "/dev/dri/renderD128")
+            self.assertIn("JELLYFIN_DRI_PATH", changes)
+
+    def test_init_migrates_directory_mapping_to_detected_render_node(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            env = EnvFile(Path(temp_dir) / ".env")
+            env.set("JELLYFIN_DRI_PATH", JELLYFIN_GPU_PATH)
+            changes = []
+            with (
+                patch(
+                    "scripts.init.detect_jellyfin_device",
+                    return_value="/dev/dri/renderD128",
+                ),
+                patch(
+                    "scripts.init.jellyfin_render_nodes",
+                    return_value=[Path("/dev/dri/renderD128")],
+                ),
+                patch("scripts.init.prompt") as prompt,
+            ):
+                configure_jellyfin_device(env, changes)
+            prompt.assert_not_called()
+            self.assertEqual(env.get("JELLYFIN_DRI_PATH"), "/dev/dri/renderD128")
             self.assertIn("JELLYFIN_DRI_PATH", changes)
 
     def test_init_skips_prompt_and_defaults_to_null_path_without_gpu(self):
@@ -134,7 +164,7 @@ class JellyfinDeviceTests(unittest.TestCase):
                     "scripts.init.detect_jellyfin_device",
                     return_value=JELLYFIN_CPU_PATH,
                 ),
-                patch("scripts.init.has_jellyfin_render_node", return_value=False),
+                patch("scripts.init.jellyfin_render_nodes", return_value=[]),
                 patch("scripts.init.prompt") as prompt,
             ):
                 configure_jellyfin_device(env, changes)
@@ -152,7 +182,7 @@ class JellyfinDeviceTests(unittest.TestCase):
                     "scripts.init.detect_jellyfin_device",
                     return_value=JELLYFIN_CPU_PATH,
                 ),
-                patch("scripts.init.has_jellyfin_render_node", return_value=False),
+                patch("scripts.init.jellyfin_render_nodes", return_value=[]),
                 patch("scripts.init.prompt") as prompt,
             ):
                 configure_jellyfin_device(env, changes, force=True)
@@ -169,7 +199,10 @@ class JellyfinDeviceTests(unittest.TestCase):
                     "scripts.init.detect_jellyfin_device",
                     return_value=JELLYFIN_CPU_PATH,
                 ),
-                patch("scripts.init.has_jellyfin_render_node", return_value=True),
+                patch(
+                    "scripts.init.jellyfin_render_nodes",
+                    return_value=[Path("/dev/dri/renderD128")],
+                ),
                 patch(
                     "scripts.init.prompt",
                     side_effect=lambda _details, **kwargs: kwargs["validator"](
@@ -189,9 +222,12 @@ class JellyfinDeviceTests(unittest.TestCase):
             with (
                 patch(
                     "scripts.init.detect_jellyfin_device",
-                    return_value=JELLYFIN_GPU_PATH,
+                    return_value="/dev/dri/renderD128",
                 ),
-                patch("scripts.init.has_jellyfin_render_node", return_value=True),
+                patch(
+                    "scripts.init.jellyfin_render_nodes",
+                    return_value=[Path("/dev/dri/renderD128")],
+                ),
                 patch("scripts.init.prompt") as prompt,
             ):
                 configure_jellyfin_device(env, changes)
@@ -208,7 +244,10 @@ class JellyfinDeviceTests(unittest.TestCase):
                     "scripts.init.detect_jellyfin_device",
                     return_value=JELLYFIN_CPU_PATH,
                 ),
-                patch("scripts.init.has_jellyfin_render_node", return_value=True),
+                patch(
+                    "scripts.init.jellyfin_render_nodes",
+                    return_value=[Path("/dev/dri/renderD128")],
+                ),
                 patch("scripts.init.confirm", return_value=True),
             ):
                 configure_jellyfin_device(env, changes)
@@ -223,13 +262,16 @@ class JellyfinDeviceTests(unittest.TestCase):
             with (
                 patch(
                     "scripts.init.detect_jellyfin_device",
-                    return_value=JELLYFIN_GPU_PATH,
+                    return_value="/dev/dri/renderD128",
                 ),
-                patch("scripts.init.has_jellyfin_render_node", return_value=True),
+                patch(
+                    "scripts.init.jellyfin_render_nodes",
+                    return_value=[Path("/dev/dri/renderD128")],
+                ),
                 patch("scripts.init.prompt", return_value=JELLYFIN_GPU_PATH),
             ):
                 configure_jellyfin_device(env, changes, force=True)
-            self.assertEqual(env.get("JELLYFIN_DRI_PATH"), JELLYFIN_GPU_PATH)
+            self.assertEqual(env.get("JELLYFIN_DRI_PATH"), "/dev/dri/renderD128")
 
 
 if __name__ == "__main__":
