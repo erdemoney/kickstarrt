@@ -11,10 +11,12 @@ CoreDNS is the small DNS resolver in the `traefik` stack. Tailscale split DNS se
 This lets tailnet devices open services at `https://<service>.<DOMAIN>`; it does not publish public
 DNS records.
 
-The exact hostname `pangolin.<DOMAIN>` is forwarded to the configured upstream DNS resolver instead.
-This lets public DNS direct tailnet clients to the Pangolin VPS's public IP without extra per-host
-settings. Keep its public A record DNS-only and pointing to the VPS. Other names under `DOMAIN`
-continue to resolve to this server's tailnet IP. See [Tailscale](../tailscale) for client-side setup.
+The exact hostname `pangolin.<DOMAIN>` is forwarded to Cloudflare's public DNS resolvers instead of
+the host resolver. The host resolver may route `DOMAIN` back to this CoreDNS instance through
+Tailscale split DNS, which would create a forwarding loop. Public DNS can then direct tailnet clients
+to the Pangolin VPS's public IP without extra per-host settings. Keep its public A record DNS-only and
+pointing to the VPS. Other names under `DOMAIN` continue to resolve to this server's tailnet IP. See
+[Tailscale](../tailscale) for client-side setup.
 
 The tracked Corefile is `data/coredns/Corefile`. The container substitutes `DOMAIN` and
 `TAILNET_IP` from its environment and binds DNS to `TAILNET_IP:53` only. `just init` sets the local
