@@ -30,7 +30,9 @@ traffic only on its tailnet-bound HTTPS entrypoint; the admin services have no p
 services.
 
 Keep `DOMAIN` dedicated to this stack while it is registered as a split-DNS suffix: CoreDNS answers
-all names under it with the stack host's tailnet IP. Until CoreDNS is running, lookups for those
+names under it with the stack host's tailnet IP, except `pangolin.<DOMAIN>`, which CoreDNS forwards to
+public DNS as described in [CoreDNS](services/coredns). Tailnet clients therefore reach the Pangolin
+VPS through its public IP. Until CoreDNS is running, lookups for those
 names will fail; this is expected between the Tailscale DNS setup step and the first stack boot.
 
 If the stack host is rebuilt or its tailnet IP changes, update the nameserver IP in the
