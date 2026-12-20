@@ -43,9 +43,7 @@ class PublicBindInitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             traefik = EnvFile(Path(temp_dir) / ".env")
             changes = []
-            with patch(
-                "scripts.init.detect_public_bind", return_value="203.0.113.10"
-            ):
+            with patch("scripts.init.detect_public_bind", return_value="203.0.113.10"):
                 configure_public_bind(traefik, changes, local_mode=False)
 
             self.assertEqual(traefik.get("PUBLIC_BIND"), "203.0.113.10")
