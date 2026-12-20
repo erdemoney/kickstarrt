@@ -28,9 +28,9 @@ second public ingress on the same VPS: Pangolin's Traefik needs the VPS's ports 
 - A private GitHub fork of this repository, as described in the
   [VPS-only Quickstart](quickstart#4-fork-and-clone-the-repository).
 
-Pangolin's dashboard hostname should be **outside** the media `DOMAIN` suffix. The local CoreDNS
-service answers every name under `DOMAIN` with the local server's tailnet IP, so a Pangolin dashboard
-inside that suffix would resolve to the home server for tailnet clients.
+The Pangolin dashboard can use a hostname under the media `DOMAIN` suffix. If it does, configure the
+exact-name CoreDNS exception below so tailnet clients resolve it to the Pangolin VPS rather than the
+local server.
 
 ## 1. Install Pangolin on the VPS
 
@@ -131,6 +131,18 @@ just dns
 In the Tailscale admin console, set the `DOMAIN` split-DNS nameserver to the local server's
 `TAILNET_IP`, restricted to that domain. If you previously used the VPS-only deployment, replace
 its nameserver for this suffix with the local server's address.
+
+If the Pangolin dashboard hostname is under `DOMAIN` (for example, `pangolin.<DOMAIN>`), set these
+values in the local server's private `stacks/traefik/.env`:
+
+```dotenv
+PANGOLIN_DASHBOARD_DOMAIN=pangolin.<DOMAIN>
+PANGOLIN_VPS_TAILNET_IP=<VPS_TAILSCALE_IP>
+```
+
+Use the VPS's Tailscale IPv4 address, not its public IP. Then run `just up` to apply the CoreDNS
+configuration. Public DNS for the dashboard should still have a DNS-only A record to the VPS's
+public IP. Leave these settings blank if the dashboard hostname is outside `DOMAIN`.
 
 ## 4. Connect the local server to Pangolin
 

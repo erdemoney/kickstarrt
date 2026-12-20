@@ -1,7 +1,14 @@
 .:53 {
-    # Tailnet DNS: answer every *.DOMAIN (and the apex) with the VPS's tailnet
-    # address, so admin panels resolve by name on the tailnet and go straight to
-    # Traefik :443. CoreDNS substitutes DOMAIN and TAILNET_IP at startup.
+    # Optional exact-name exception for the Pangolin dashboard when it is under
+    # DOMAIN. Tailnet clients go directly to the Pangolin VPS over Tailscale.
+    # The disabled defaults are set in compose.yaml.
+    template IN A {$PANGOLIN_DASHBOARD_DOMAIN} {
+        match "(?i)^{$PANGOLIN_DASHBOARD_DOMAIN}\.?$"
+        answer "{{ .Name }} 60 IN A {$PANGOLIN_VPS_TAILNET_IP}"
+        fallthrough
+    }
+    # Otherwise, answer every name under DOMAIN (including the apex) with this
+    # server's tailnet address so private services go straight to local Traefik.
     template IN A {
         match "^(.+\.)?{$DOMAIN}\.?$"
         answer "{{ .Name }} 60 IN A {$TAILNET_IP}"
