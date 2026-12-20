@@ -8,7 +8,8 @@ nav_order: 1
 
 The provider-specific walkthrough from zero to a running Ubuntu 26.04 box on Oracle Cloud
 **Always Free**. Once the box exists, everything else is the standard
-[Quickstart](../quickstart). The overview's [access model](../index#the-access-model) applies here
+[VPS-only Quickstart](../quickstart). The overview's
+[VPS-only access model](../index#vps-only-access-model) applies here
 like everywhere: the box's only public serving door is `:443`, opened last; a short public-SSH
 window during setup is closed according to the firewall choice in
 [Quickstart §6](../quickstart#6-choose-the-firewall-model).
@@ -116,7 +117,8 @@ details page note the **Public IP address**, then:
 ssh ubuntu@<PUBLIC-IP>     # key you pasted at creation; proceed even if a "host key" prompt appears
 ```
 
-Then continue with the [Quickstart](../quickstart#2-get-in-join-the-tailnet): the bootstrap
+Then continue with the
+[VPS-only Quickstart](../quickstart#2-get-in-join-the-tailnet): the bootstrap
 one-liner installs the stack's prerequisites and joins the box to your tailnet — approve the
 auth URL it prints, and it hands you the tailnet address that becomes your SSH address from
 then on. Once tailnet SSH is confirmed, [Quickstart §6](../quickstart#6-choose-the-firewall-model)

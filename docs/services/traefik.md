@@ -11,6 +11,10 @@ Docker network and binds its public and tailnet entrypoints to separate host IPs
 are opt-in; management services remain tailnet-only. For the complete security model, see
 [Security](../security) and [Tailscale](../tailscale).
 
+This page's public-routing instructions apply to the **VPS-only deployment**. In local-server mode,
+keep local Traefik private and publish Jellyfin/Seerr through Pangolin; see the
+[Local-server Quickstart](../local-server-quickstart).
+
 ## Public access
 
 Public traffic follows **Cloudflare DNS-only record → VPS public IP `:443` → Traefik → service**.

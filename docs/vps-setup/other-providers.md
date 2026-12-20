@@ -19,9 +19,10 @@ Before deploying, check that you have:
 - A way to open inbound ports `80` and `443` only when you deliberately publish services.
 
 If the provider maps a public address to a private VPS address, Traefik binds to the local address
-while Cloudflare records use the public address; the [Quickstart](../quickstart) explains the
+while Cloudflare records use the public address; the
+[VPS-only Quickstart](../quickstart) explains the
 `PUBLIC_BIND` setting.
 
-Follow the common [Quickstart](../quickstart) for bootstrap, firewall selection, and deployment.
+Follow the [VPS-only Quickstart](../quickstart) for bootstrap, firewall selection, and deployment.
 For Cloudflare DNS records and certificate tokens, see [Cloudflare](../cloudflare). The
 [Oracle Cloud guide](oracle-cloud) shows one provider-specific setup and recovery flow.
