@@ -145,7 +145,8 @@ type `?` for a short explanation, an example, and the relevant documentation ref
 
 - Choose `vps-only` for the standard deployment; this is the default on a fresh install. Choose
   `local` only when this machine is your home server and Pangolin runs on a separate public VPS.
-  Local mode prompts for the Pangolin site endpoint, ID, and secret and enables Newt.
+  Local mode derives the Pangolin endpoint from `DOMAIN`, prompts for the site ID and secret, and
+  enables Newt.
 - `TAILNET_IP` is auto-filled from `tailscale ip -4`; if the configured address later differs,
   init detects the drift and asks before updating it. Update the Tailscale DNS nameserver too.
 - `TIMEZONE` is prompted with the host timezone as its default and passed as `TZ` to the containers;

@@ -15,7 +15,6 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
-from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import (
@@ -154,34 +153,6 @@ def valid_deployment_mode(value: str) -> str:
     raise ScriptError("enter vps-only or local")
 
 
-def valid_pangolin_endpoint(value: str) -> str:
-    value = value.strip()
-    try:
-        parsed = urlsplit(value)
-        hostname = parsed.hostname
-        port = parsed.port
-    except ValueError as exc:
-        raise ScriptError("enter a valid HTTPS Pangolin dashboard URL") from exc
-    if (
-        parsed.scheme.lower() != "https"
-        or not hostname
-        or parsed.username
-        or parsed.password
-        or parsed.path not in {"", "/"}
-        or parsed.query
-        or parsed.fragment
-    ):
-        raise ScriptError(
-            "enter an HTTPS dashboard URL, such as https://pangolin.example.com"
-        )
-    try:
-        hostname = validate_hostname(hostname, "Pangolin endpoint hostname")
-    except ScriptError as exc:
-        raise ScriptError("enter a valid HTTPS Pangolin dashboard URL") from exc
-    authority = hostname if port is None else f"{hostname}:{port}"
-    return f"https://{authority}"
-
-
 def valid_newt_value(value: str, label: str) -> str:
     value = value.strip()
     if not value:
@@ -189,7 +160,9 @@ def valid_newt_value(value: str, label: str) -> str:
     return value
 
 
-def configure_pangolin(media: EnvFile, changes: list[str], *, force: bool) -> None:
+def configure_pangolin(
+    media: EnvFile, domain: str, changes: list[str], *, force: bool
+) -> None:
     """Configure the optional Newt connector for local-server deployments."""
     configured_mode = (
         "local" if media.get("COMPOSE_PROFILES") == "pangolin" else "vps-only"
@@ -206,9 +179,11 @@ def configure_pangolin(media: EnvFile, changes: list[str], *, force: bool) -> No
 
     if media.set("COMPOSE_PROFILES", "pangolin"):
         changes.append("COMPOSE_PROFILES")
+    endpoint = f"https://pangolin.{domain}"
+    if media.set("PANGOLIN_ENDPOINT", endpoint):
+        changes.append("PANGOLIN_ENDPOINT")
 
     settings = (
-        ("PANGOLIN_ENDPOINT", PANGOLIN_ENDPOINT_PROMPT, valid_pangolin_endpoint, False),
         (
             "NEWT_ID",
             NEWT_ID_PROMPT,
@@ -308,12 +283,6 @@ DEPLOYMENT_MODE_PROMPT = Prompt(
     "server that publishes Jellyfin and Seerr through Pangolin.",
     "vps-only or local",
     "docs/local-server-quickstart.md",
-)
-PANGOLIN_ENDPOINT_PROMPT = Prompt(
-    "Pangolin endpoint",
-    "The HTTPS dashboard endpoint shown in the Pangolin site's Newt configuration.",
-    "https://pangolin.example.com",
-    "docs/services/pangolin.md#configure-newt",
 )
 NEWT_ID_PROMPT = Prompt(
     "Pangolin site ID",
@@ -692,8 +661,6 @@ def configure_env(force: bool) -> list[str]:
     restic = EnvFile(RESTIC_ENV)
     changes: list[str] = []
 
-    configure_pangolin(media, changes, force=force)
-
     domain = traefik.get("DOMAIN")
     if not domain:
         domain = prompt(
@@ -710,6 +677,7 @@ def configure_env(force: bool) -> list[str]:
                 validator=lambda value: validate_hostname(value, "domain"),
             )
     configure_domain(stack_envs_with_key(stack_envs, "DOMAIN"), domain, changes)
+    configure_pangolin(media, domain, changes, force=force)
     configure_timezone(stack_envs_with_key(stack_envs, "TIMEZONE"), changes)
 
     tailnet = traefik.get("TAILNET_IP")

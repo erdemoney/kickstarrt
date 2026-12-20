@@ -9,7 +9,6 @@ from scripts.init import (
     configure_pangolin,
     prompt,
     valid_deployment_mode,
-    valid_pangolin_endpoint,
 )
 
 
@@ -20,26 +19,12 @@ class PangolinInitTests(unittest.TestCase):
         with self.assertRaises(ScriptError):
             valid_deployment_mode("cloud")
 
-    def test_pangolin_endpoint_validation(self):
-        self.assertEqual(
-            valid_pangolin_endpoint("https://Pangolin.example.com/"),
-            "https://pangolin.example.com",
-        )
-        for endpoint in (
-            "http://pangolin.example.com",
-            "https://pangolin.example.com/path",
-            "https://user:password@pangolin.example.com",
-            "pangolin.example.com",
-        ):
-            with self.subTest(endpoint=endpoint), self.assertRaises(ScriptError):
-                valid_pangolin_endpoint(endpoint)
-
     def test_local_mode_sets_profile_and_prompts_for_site_values(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             media = EnvFile(Path(temp_dir) / ".env")
+            media.set("PANGOLIN_ENDPOINT", "https://old.example.com")
             changes = []
             answers = {
-                "Pangolin endpoint": "https://pangolin.example.com",
                 "Pangolin site ID": "site-id",
                 "Pangolin site secret": "site-secret",
             }
@@ -54,7 +39,7 @@ class PangolinInitTests(unittest.TestCase):
                 return kwargs["validator"](answers[details.label])
 
             with patch("scripts.init.prompt", side_effect=answer):
-                configure_pangolin(media, changes, force=False)
+                configure_pangolin(media, "example.com", changes, force=False)
 
             self.assertEqual(media.get("COMPOSE_PROFILES"), "pangolin")
             self.assertEqual(
@@ -66,7 +51,6 @@ class PangolinInitTests(unittest.TestCase):
                 labels,
                 [
                     "Deployment mode (vps-only or local)",
-                    "Pangolin endpoint",
                     "Pangolin site ID",
                     "Pangolin site secret",
                 ],
@@ -84,7 +68,7 @@ class PangolinInitTests(unittest.TestCase):
             changes = []
 
             with patch("scripts.init.prompt", return_value="vps-only") as prompt_mock:
-                configure_pangolin(media, changes, force=False)
+                configure_pangolin(media, "example.com", changes, force=False)
 
             prompt_mock.assert_called_once()
             self.assertFalse(media.contains("COMPOSE_PROFILES"))
@@ -104,7 +88,7 @@ class PangolinInitTests(unittest.TestCase):
             changes = []
 
             with patch("scripts.init.prompt", return_value="local") as prompt_mock:
-                configure_pangolin(media, changes, force=False)
+                configure_pangolin(media, "example.com", changes, force=False)
 
             prompt_mock.assert_called_once()
             self.assertEqual(changes, [])
