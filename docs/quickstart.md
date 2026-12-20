@@ -153,8 +153,10 @@ type `?` for a short explanation, an example, and the relevant documentation ref
   they do not depend on the host's `/etc/localtime`. If the host timezone later changes, init detects
   the drift and offers to update participating stack `.env`s; run `just up` to recreate containers
   with the new setting.
-- `PUBLIC_BIND` is detected from the default route; if it later differs, init asks before
-  changing it. On Oracle Cloud this can be the private VCN/VNIC address, not the public address.
+- For VPS-only deployments, `PUBLIC_BIND` is detected from the default route; if it later differs,
+  init asks before changing it. On Oracle Cloud this can be the private VCN/VNIC address, not the
+  public address. Local mode defaults it to `127.0.0.1` when unset and skips public-bind address
+  detection.
 - `CROWDSEC_BOUNCER_API_KEY` is generated for you (random 32-byte key).
 - `DOMAIN` is prompted once and synced to every participating stack. Service subdomains default
   to their app names in Compose; set a `SUB_DOMAIN_*` value in the relevant `.env` to override it.

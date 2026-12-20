@@ -216,6 +216,38 @@ def configure_pangolin(
             changes.append(key)
 
 
+def configure_public_bind(
+    traefik: EnvFile, changes: list[str], *, local_mode: bool
+) -> None:
+    """Configure the public bind for local-server or VPS mode."""
+    public_bind = traefik.get("PUBLIC_BIND")
+    detected_public_bind = "" if local_mode else detect_public_bind()
+    if not public_bind:
+        public_bind = "127.0.0.1" if local_mode else detected_public_bind
+    if not public_bind:
+        public_bind = prompt(
+            PUBLIC_BIND_PROMPT, validator=lambda value: valid_ip(value, "PUBLIC_BIND")
+        )
+    else:
+        try:
+            public_bind = valid_ip(public_bind, "PUBLIC_BIND")
+        except ScriptError as exc:
+            print(f"Invalid existing value: {exc}")
+            public_bind = prompt(
+                PUBLIC_BIND_PROMPT,
+                public_bind,
+                validator=lambda value: valid_ip(value, "PUBLIC_BIND"),
+            )
+        if detected_public_bind and public_bind != detected_public_bind:
+            print(
+                f"Detected public bind address {detected_public_bind}, but PUBLIC_BIND is {public_bind}."
+            )
+            if confirm("Update PUBLIC_BIND to the detected address?", False):
+                public_bind = detected_public_bind
+    if traefik.set("PUBLIC_BIND", public_bind):
+        changes.append("PUBLIC_BIND")
+
+
 def valid_timezone(value: str) -> str:
     value = value.strip()
     try:
@@ -710,32 +742,11 @@ def configure_env(force: bool) -> list[str]:
     if traefik.set("TAILNET_IP", tailnet):
         changes.append("TAILNET_IP")
 
-    public_bind = traefik.get("PUBLIC_BIND")
-    detected_public_bind = detect_public_bind()
-    if not public_bind:
-        public_bind = detected_public_bind
-    if not public_bind:
-        public_bind = prompt(
-            PUBLIC_BIND_PROMPT, validator=lambda value: valid_ip(value, "PUBLIC_BIND")
-        )
-    else:
-        try:
-            public_bind = valid_ip(public_bind, "PUBLIC_BIND")
-        except ScriptError as exc:
-            print(f"Invalid existing value: {exc}")
-            public_bind = prompt(
-                PUBLIC_BIND_PROMPT,
-                public_bind,
-                validator=lambda value: valid_ip(value, "PUBLIC_BIND"),
-            )
-        if detected_public_bind and public_bind != detected_public_bind:
-            print(
-                f"Detected public bind address {detected_public_bind}, but PUBLIC_BIND is {public_bind}."
-            )
-            if confirm("Update PUBLIC_BIND to the detected address?", False):
-                public_bind = detected_public_bind
-    if traefik.set("PUBLIC_BIND", public_bind):
-        changes.append("PUBLIC_BIND")
+    configure_public_bind(
+        traefik,
+        changes,
+        local_mode=media.get("COMPOSE_PROFILES") == "pangolin",
+    )
 
     if not traefik.get("CROWDSEC_BOUNCER_API_KEY"):
         traefik.set("CROWDSEC_BOUNCER_API_KEY", secrets.token_hex(32))
