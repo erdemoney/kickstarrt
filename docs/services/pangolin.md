@@ -40,8 +40,11 @@ itself remains stopped unless the profile is explicitly enabled.
    `stacks/media-server/.env` file. `just init` creates this file; these values may remain empty
    when you are not using Pangolin. For local-server mode, also set
    `COMPOSE_PROFILES=pangolin`. Do not set this on the standard VPS-only deployment.
-3. Create two HTTP(S) resources in Pangolin, targeting the service names and ports above. Point
-   their public DNS records at the Pangolin VPS.
+3. Create two HTTP(S) resources in Pangolin, targeting the service names and ports above. **Enable
+   SSL on both public resources**: Pangolin then serves them over HTTPS and redirects HTTP requests
+   to HTTPS. With SSL disabled, a resource may be available over plain HTTP. This setting is
+   separate from the internal HTTP target URLs and applies only to resources published through
+   Pangolin. Point their public DNS records at the Pangolin VPS.
 4. Start the stack normally. The `COMPOSE_PROFILES` setting opts Newt into the standard workflow:
 
    ```bash
@@ -63,11 +66,13 @@ No public Traefik routers or app ports on the home server are needed for this pa
 and Seerr authentication enabled. Pangolin's default SSO may not work with native Jellyfin clients,
 so test your clients and configure the Pangolin resource's auth policy accordingly.
 
-Public traffic reaches Pangolin first. The official installer does not install CrowdSec. If you
-choose to use CrowdSec for public traffic, its enforcement point is the Pangolin edge; the local
-Traefik/CrowdSec stack remains useful for private access but does not block requests before they
-reach Pangolin. Pangolin's [CrowdSec integration](https://docs.pangolin.net/self-host/community-guides/crowdsec)
-is an optional community guide.
+For this deployment, CrowdSec at the Pangolin edge is required: public traffic reaches Pangolin
+before it reaches the local server. The local Traefik/CrowdSec stack remains useful for private
+access, but cannot block requests before they reach Pangolin. Pangolin's installer does not enable
+CrowdSec by default; run it with `--crowdsec` and complete the CrowdSec setup prompts. Pangolin's
+[CrowdSec integration](https://docs.pangolin.net/self-host/community-guides/crowdsec) is a community
+guide, even though we require it for this deployment. Enabling it turns on Traefik access logging;
+follow Pangolin's guidance for log rotation.
 
 See Pangolin's [Quick Install](https://docs.pangolin.net/self-host/quick-install) for the VPS
 installer and [Newt installation guide](https://docs.pangolin.net/manage/sites/install-newt) for

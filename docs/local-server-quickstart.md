@@ -55,12 +55,20 @@ single runtime binary. Choose Community Edition, enable tunneling/Gerbil, and en
 - The dashboard hostname, chosen outside the local `DOMAIN` suffix.
 - An email address for Let's Encrypt.
 
-Run the installer as described in Pangolin's guide:
+For this deployment, install CrowdSec at the Pangolin edge. Public requests reach the VPS before
+they reach your local server, so the local Traefik/CrowdSec stack cannot protect Pangolin's public
+ingress. Pass `--crowdsec` to enable Pangolin's CrowdSec setup during installation, and complete its
+CrowdSec prompts:
 
 ```bash
 curl -fsSL https://static.pangolin.net/get-installer.sh | bash
-sudo ./installer
+sudo ./installer --crowdsec
 ```
+
+Pangolin's CrowdSec integration is documented as a community guide. Enabling it also turns on
+Traefik access logging for CrowdSec; see Pangolin's
+[CrowdSec guide](https://docs.pangolin.net/self-host/community-guides/crowdsec) for setup and log
+rotation details.
 
 Complete Pangolin's initial admin setup at the URL printed by the installer. If you need the
 one-time setup token again, run `sudo docker compose logs pangolin` from Pangolin's install
@@ -167,6 +175,12 @@ Create two HTTP(S) resources in Pangolin and set their targets to:
 | --- | --- |
 | Jellyfin | `http://jellyfin:8096` |
 | Seerr | `http://seerr:5055` |
+
+For **each public resource**, verify that SSL is enabled in Pangolin. With SSL enabled, Pangolin
+serves the resource over HTTPS and redirects HTTP requests to HTTPS; if it is disabled, the resource
+may be available over plain HTTP. This setting is separate from the internal target URLs above,
+which remain HTTP over the Newt tunnel. It applies to resources published through Pangolin, not
+services kept internal.
 
 Add DNS-only A records for the public Jellyfin and Seerr hostnames, pointing them to the Pangolin
 VPS (for example, `watch.<DOMAIN>` and `requests.<DOMAIN>`). For this Internet ingress path, leave
