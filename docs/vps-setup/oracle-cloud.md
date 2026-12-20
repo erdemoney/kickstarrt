@@ -7,11 +7,12 @@ nav_order: 1
 # Oracle Cloud free-tier VPS
 
 The provider-specific walkthrough from zero to a running Ubuntu 26.04 box on Oracle Cloud
-**Always Free**. Once the box exists, everything else is the standard
-[VPS-only Quickstart](../quickstart). The overview's
-[VPS-only access model](../index#vps-only-access-model) applies here
-like everywhere: the box's only public serving door is `:443`, opened last; a short public-SSH
-window during setup is closed according to the firewall choice in
+**Always Free**. Once the box exists, follow the standard [VPS-only Quickstart](../quickstart), or
+the [Local-server Quickstart](../local-server-quickstart) if this VPS will run Pangolin for a local
+server. In VPS-only mode, the box's only public serving door is TCP `443`, opened last. Pangolin
+requires additional ingress ports, listed under
+[Opening public ingress ports](#opening-public-ingress-ports). A short public-SSH window during
+setup is closed according to the firewall choice in
 [Quickstart §6](../quickstart#6-choose-the-firewall-model).
 
 ## 0. About the free tier
@@ -57,18 +58,31 @@ internet gateway + route that give it outbound internet:
 **After the wizard creates the public subnet**, open its **Security List** (Public subnet →
 Security Lists, or Networking → Virtual cloud networks → `kickstarrt-vcn` → Security Lists →
 `Default Security List for kickstarrt-vcn`). Leave the wizard's default `22` ingress rule
-alone **for now** — that's the door you `ssh` in through during setup. Keep public `80` and
-`443` closed during setup; add their ingress rules at [Quickstart §12](../quickstart#12-go-public-last)
-when you deliberately publish services. If you choose UFW mode, the host rules in Quickstart
-§6 provide the additional per-port enforcement. The `22` rule is deleted after tailnet SSH is
-confirmed in §6; in provider firewall mode, make that provider-rule change yourself.
+alone **for now** — that's the door you `ssh` in through during setup. For the standard VPS-only
+deployment, keep public `80` and `443` closed during setup and add them at
+[Quickstart §12](../quickstart#12-go-public-last) when you deliberately publish services. If this
+VPS will host Pangolin, follow the [Local-server Quickstart](../local-server-quickstart) and open
+its required ports before installing Pangolin. If you choose UFW mode, allow the same ports in UFW.
+The `22` rule is deleted after tailnet SSH is confirmed in §6; in provider firewall mode, make that
+provider-rule change yourself.
 
 ### Opening public ingress ports
 
-When you are ready to publish services, open the VCN page in the Oracle Cloud console, select
-**Security** → **Default Security List for `<vcn-name>`** → **Security rules** → **Add ingress
-rules**. Add one rule for each port you need: TCP `443` for HTTPS, and TCP `80` for the HTTP-to-HTTPS
-redirect.
+Open the VCN page in the Oracle Cloud console, select **Security** → **Default Security List for
+`<vcn-name>`** → **Security rules** → **Add ingress rules**. Add one rule for each port needed by
+your deployment. For VPS-only mode, add web rules when you deliberately publish services; for
+Pangolin, open the required ports before installing Pangolin:
+
+| Use | IP protocol | Destination port |
+| ----- | ----- | ----- |
+| HTTPS ingress | TCP | `443` |
+| HTTP-to-HTTPS redirect | TCP | `80` |
+| Pangolin Newt site tunnel (local-server deployment only) | UDP | `51820` |
+| Pangolin Client Relay (optional) | UDP | `21820` |
+
+The standard VPS-only deployment needs only TCP `80` and `443`. If this VPS runs Pangolin for the
+[local-server deployment](../local-server-quickstart), also allow UDP `51820` for the Newt site
+tunnel. UDP `21820` is only needed if you enable Pangolin Client Relay.
 
 For each rule, use:
 
@@ -76,15 +90,15 @@ For each rule, use:
 | ----- | ----- |
 | **Source type** | CIDR |
 | **Source CIDR** | `0.0.0.0/0` |
-| **IP protocol** | TCP |
+| **IP protocol** | The protocol in the table above |
 | **Source port range** | All source ports (leave the field empty) |
-| **Destination port range** | The port for this rule: `443` or `80` |
+| **Destination port range** | The port for this rule from the table above |
 
 `0.0.0.0/0` allows connections from any IPv4 address. A narrower CIDR, such as `0.0.0.0/16`,
 allows only a small address range and will not make the service reachable by everyone. These are
-provider-firewall rules; if you chose UFW mode, also open the same ports in UFW as described in
-[Quickstart §12](../quickstart#12-go-public-last). Keep the ports closed until you deliberately
-publish services.
+provider-firewall rules; if you chose UFW mode, also allow the same protocol/port combinations in
+UFW. The VPS-only rules are described in [Quickstart §12](../quickstart#12-go-public-last). Keep
+ports closed unless needed for your deployment.
 
 ## 2. Create the compute instance
 

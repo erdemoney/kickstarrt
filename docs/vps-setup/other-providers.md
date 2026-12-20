@@ -16,7 +16,10 @@ Before deploying, check that you have:
 - SSH key-based access and a provider console or other recovery route.
 - A configurable provider firewall, or permission to manage the host firewall with UFW.
 - Outbound internet access for pulling images and reaching your Usenet provider.
-- A way to open inbound ports `80` and `443` only when you deliberately publish services.
+- A way to open inbound TCP ports `80` and `443` when you deliberately publish services. For the
+  Pangolin local-server deployment, also allow UDP `51820` for the Newt site tunnel; UDP `21820`
+  is only needed if you enable Pangolin Client Relay. See the
+  [Local-server Quickstart](../local-server-quickstart#1-install-pangolin-on-the-vps).
 
 If the provider maps a public address to a private VPS address, Traefik binds to the local address
 while Cloudflare records use the public address; the
