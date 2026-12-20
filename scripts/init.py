@@ -457,7 +457,14 @@ def configure_jellyfin_device(
             "identified as Intel or AMD; defaulting to none."
         )
 
-    if force:
+    if not render_node_available:
+        if current == JELLYFIN_GPU_PATH:
+            print(
+                "Jellyfin is configured for /dev/dri, but no render node was detected; "
+                "defaulting to none."
+            )
+        device_path = JELLYFIN_CPU_PATH
+    elif force:
         if current:
             print(f"Current Jellyfin GPU choice: {jellyfin_device_label(current)}.")
         device_path = prompt(
