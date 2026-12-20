@@ -57,7 +57,9 @@ class PangolinInitTests(unittest.TestCase):
                 configure_pangolin(media, changes, force=False)
 
             self.assertEqual(media.get("COMPOSE_PROFILES"), "pangolin")
-            self.assertEqual(media.get("PANGOLIN_ENDPOINT"), "https://pangolin.example.com")
+            self.assertEqual(
+                media.get("PANGOLIN_ENDPOINT"), "https://pangolin.example.com"
+            )
             self.assertEqual(media.get("NEWT_ID"), "site-id")
             self.assertEqual(media.get("NEWT_SECRET"), "site-secret")
             self.assertEqual(

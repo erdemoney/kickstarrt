@@ -96,9 +96,13 @@ def prompt(
     """Prompt with inline help and retryable validation."""
     while True:
         if secret:
-            suffix = " [configured]" if current else (f" [{default}]" if default else "")
+            suffix = (
+                " [configured]" if current else (f" [{default}]" if default else "")
+            )
         else:
-            suffix = f" [{current}]" if current else (f" [{default}]" if default else "")
+            suffix = (
+                f" [{current}]" if current else (f" [{default}]" if default else "")
+            )
         try:
             answer = (
                 getpass.getpass(f"{details.label}{suffix} (or ? for help): ")
