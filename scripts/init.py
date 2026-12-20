@@ -501,16 +501,11 @@ def jellyfin_render_nodes(dri_dir: Path = Path("/dev/dri")) -> list[Path]:
     try:
         return [
             device
-            for device in dri_dir.iterdir()
+            for device in sorted(dri_dir.iterdir())
             if device.name.startswith("renderD") and device.is_char_device()
         ]
     except OSError:
         return []
-
-
-def has_jellyfin_render_node(dri_dir: Path = Path("/dev/dri")) -> bool:
-    """Return whether any DRM render node exists, regardless of vendor."""
-    return bool(jellyfin_render_nodes(dri_dir))
 
 
 def jellyfin_render_vendor_ids(
@@ -533,32 +528,46 @@ def detect_jellyfin_device(
     dri_dir: Path = Path("/dev/dri"),
     sysfs_root: Path = Path("/sys/class/drm"),
 ) -> str:
-    """Default to /dev/dri only for a render node identified as Intel or AMD."""
+    """Return a supported render-node path, or the CPU-only device path."""
     nodes = jellyfin_render_nodes(dri_dir)
-    if jellyfin_render_vendor_ids(nodes, sysfs_root) & JELLYFIN_SUPPORTED_GPU_VENDORS:
-        return JELLYFIN_GPU_PATH
+    for node in nodes:
+        if (
+            jellyfin_render_vendor_ids([node], sysfs_root)
+            & JELLYFIN_SUPPORTED_GPU_VENDORS
+        ):
+            return str(node)
     return JELLYFIN_CPU_PATH
 
 
 def jellyfin_device_label(device_path: str) -> str:
     """Return the short, user-facing choice for a Jellyfin device path."""
-    return "/dev/dri" if device_path == JELLYFIN_GPU_PATH else "none"
+    return (
+        "/dev/dri"
+        if device_path == JELLYFIN_GPU_PATH
+        or device_path.startswith("/dev/dri/renderD")
+        else "none"
+    )
 
 
 def parse_jellyfin_device(value: str) -> str:
     """Translate a configured or prompted Jellyfin device choice into a device path."""
-    choice = value.strip().lower()
-    if choice in {"none", "cpu", JELLYFIN_CPU_PATH}:
+    choice = value.strip()
+    if choice.lower() in {"none", "cpu", JELLYFIN_CPU_PATH}:
         return JELLYFIN_CPU_PATH
     if choice == JELLYFIN_GPU_PATH:
         return JELLYFIN_GPU_PATH
+    if (
+        choice.startswith("/dev/dri/renderD")
+        and choice.removeprefix("/dev/dri/renderD").isdigit()
+    ):
+        return choice
     raise ScriptError("enter /dev/dri or none")
 
 
 def validate_jellyfin_device(value: str, render_node_available: bool) -> str:
     """Translate a prompt choice and reject GPU selection when no render node exists."""
     device_path = parse_jellyfin_device(value)
-    if device_path == JELLYFIN_GPU_PATH and not render_node_available:
+    if device_path != JELLYFIN_CPU_PATH and not render_node_available:
         raise ScriptError("no /dev/dri render device was detected; choose none")
     return device_path
 
@@ -568,7 +577,8 @@ def configure_jellyfin_device(
 ) -> None:
     """Configure Jellyfin's optional DRM device path, tracking host-device changes."""
     detected = detect_jellyfin_device()
-    render_node_available = has_jellyfin_render_node()
+    render_nodes = jellyfin_render_nodes()
+    render_node_available = bool(render_nodes)
     configured = media.get("JELLYFIN_DRI_PATH")
     current = ""
     if configured:
@@ -576,6 +586,13 @@ def configure_jellyfin_device(
             current = parse_jellyfin_device(configured)
         except ScriptError:
             print(f"Invalid existing JELLYFIN_DRI_PATH: {configured!r}")
+
+    def selected_path(choice: str) -> str:
+        if choice != JELLYFIN_GPU_PATH:
+            return choice
+        if detected != JELLYFIN_CPU_PATH:
+            return detected
+        return str(render_nodes[0])
 
     if (
         render_node_available
@@ -597,20 +614,24 @@ def configure_jellyfin_device(
     elif force:
         if current:
             print(f"Current Jellyfin GPU choice: {jellyfin_device_label(current)}.")
-        device_path = prompt(
-            JELLYFIN_DEVICE_PROMPT,
-            default=jellyfin_device_label(detected),
-            validator=lambda value: validate_jellyfin_device(
-                value, render_node_available
-            ),
+        device_path = selected_path(
+            prompt(
+                JELLYFIN_DEVICE_PROMPT,
+                default=jellyfin_device_label(detected),
+                validator=lambda value: validate_jellyfin_device(
+                    value, render_node_available
+                ),
+            )
         )
     elif not current:
-        device_path = prompt(
-            JELLYFIN_DEVICE_PROMPT,
-            default=jellyfin_device_label(detected),
-            validator=lambda value: validate_jellyfin_device(
-                value, render_node_available
-            ),
+        device_path = selected_path(
+            prompt(
+                JELLYFIN_DEVICE_PROMPT,
+                default=jellyfin_device_label(detected),
+                validator=lambda value: validate_jellyfin_device(
+                    value, render_node_available
+                ),
+            )
         )
     elif current == JELLYFIN_GPU_PATH and detected == JELLYFIN_CPU_PATH:
         if render_node_available:
@@ -623,9 +644,12 @@ def configure_jellyfin_device(
                 "Jellyfin is configured for /dev/dri, but no "
                 "render device was detected."
             )
-        device_path = current
         if confirm("Update JELLYFIN_DRI_PATH to the detected setting?", True):
             device_path = detected
+        else:
+            device_path = str(render_nodes[0])
+    elif current == JELLYFIN_GPU_PATH:
+        device_path = detected
     else:
         device_path = current
 
