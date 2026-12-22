@@ -45,7 +45,9 @@ When `just init` selects an Intel render node, it also configures the LinuxServe
 Mod. This supplies the OpenCL runtime inside Jellyfin for OpenCL tone mapping, including Dolby Vision
 Profile 5; it is not needed for Quick Sync or QSV VPP tone mapping. AMD and CPU-only configurations
 leave the mod unset. After changing hosts or GPU selection with `just init`, run `just up` to recreate
-Jellyfin with the updated device and mod settings.
+Jellyfin with the updated device and mod settings. Jellyfin also receives the `DAC_OVERRIDE` capability
+so the mod can install its OpenCL packages during container startup; other containers do not receive
+this capability.
 
 ## Transcoding path
 
