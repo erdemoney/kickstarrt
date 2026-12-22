@@ -20,13 +20,20 @@ second public ingress on the same VPS: Pangolin's Traefik needs the VPS's ports 
 
 ## Before you start
 
-- An always-on Debian or Ubuntu local server with enough storage and CPU/GPU for your media workload.
-- A public VPS for Pangolin, with a public IP and a configurable firewall.
-- A Cloudflare-hosted domain and a DNS API token for the local Traefik wildcard certificate.
-  Public media records must be DNS-only; do not proxy video traffic through Cloudflare.
-- A Tailscale account for private administration. Only administrators need Tailscale; viewers do not.
-- A private GitHub fork of this repository, as described in the
+Before you start, have:
+
+- **A local server** — always-on Debian or Ubuntu with enough storage and CPU/GPU for your media
+  workload.
+- **A public VPS** — Pangolin runs here; it needs a public IP and configurable firewall.
+- **A domain you control** — hosted on Cloudflare. Public media records must be DNS-only; do not
+  proxy video traffic through Cloudflare.
+- **A Cloudflare account** — with a DNS API token for the local Traefik wildcard certificate.
+  Cloudflare R2 is an optional backup destination.
+- **A Tailscale account** — for private administration. Only administrators need Tailscale; viewers
+  do not.
+- **A GitHub account** and private fork of this repository, as described in the
   [VPS-only Quickstart](quickstart#4-fork-and-clone-the-repository).
+- **A workstation** with a browser on the tailnet for private app administration.
 
 Use `pangolin.<DOMAIN>` for the Pangolin dashboard hostname. CoreDNS forwards that exact name to
 public DNS, so tailnet clients resolve it to the VPS's public IP while other names under `DOMAIN`
