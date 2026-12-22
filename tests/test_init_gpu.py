@@ -6,14 +6,83 @@ from unittest.mock import patch
 from scripts.common import EnvFile, ScriptError
 from scripts.init import (
     JELLYFIN_CPU_PATH,
+    JELLYFIN_DOCKER_MODS_KEY,
     JELLYFIN_GPU_PATH,
+    JELLYFIN_OPENCL_INTEL_MOD,
     configure_jellyfin_device,
+    configure_jellyfin_opencl_mod,
     detect_jellyfin_device,
     validate_jellyfin_device,
 )
 
 
 class JellyfinDeviceTests(unittest.TestCase):
+    def test_selected_intel_render_node_enables_opencl_mod(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_root = Path(temp_dir)
+            dri_dir = temp_root / "dri"
+            sysfs_root = temp_root / "sysfs"
+            dri_dir.mkdir()
+            render_node = dri_dir / "renderD128"
+            render_node.touch()
+            vendor_file = sysfs_root / "renderD128" / "device" / "vendor"
+            vendor_file.parent.mkdir(parents=True)
+            vendor_file.write_text("0x8086\n", encoding="ascii")
+            env = EnvFile(temp_root / ".env")
+            env.set("JELLYFIN_DRI_PATH", "/dev/dri/renderD128")
+            changes = []
+
+            with patch.object(Path, "is_char_device", return_value=True):
+                configure_jellyfin_opencl_mod(
+                    env, changes, dri_dir=dri_dir, sysfs_root=sysfs_root
+                )
+
+            self.assertEqual(
+                env.get(JELLYFIN_DOCKER_MODS_KEY), JELLYFIN_OPENCL_INTEL_MOD
+            )
+            self.assertIn(JELLYFIN_DOCKER_MODS_KEY, changes)
+
+    def test_selected_amd_render_node_does_not_enable_intel_opencl_mod(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_root = Path(temp_dir)
+            dri_dir = temp_root / "dri"
+            sysfs_root = temp_root / "sysfs"
+            dri_dir.mkdir()
+            intel_node = dri_dir / "renderD128"
+            amd_node = dri_dir / "renderD129"
+            intel_node.touch()
+            amd_node.touch()
+            for node, vendor in ((intel_node, "0x8086"), (amd_node, "0x1002")):
+                vendor_file = sysfs_root / node.name / "device" / "vendor"
+                vendor_file.parent.mkdir(parents=True)
+                vendor_file.write_text(f"{vendor}\n", encoding="ascii")
+            env = EnvFile(temp_root / ".env")
+            env.set("JELLYFIN_DRI_PATH", "/dev/dri/renderD129")
+            env.set(JELLYFIN_DOCKER_MODS_KEY, JELLYFIN_OPENCL_INTEL_MOD)
+            changes = []
+
+            with patch.object(Path, "is_char_device", return_value=True):
+                configure_jellyfin_opencl_mod(
+                    env, changes, dri_dir=dri_dir, sysfs_root=sysfs_root
+                )
+
+            self.assertEqual(env.get(JELLYFIN_DOCKER_MODS_KEY), "")
+            self.assertIn(JELLYFIN_DOCKER_MODS_KEY, changes)
+
+    def test_cpu_only_selection_clears_previous_opencl_mod(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            env = EnvFile(Path(temp_dir) / ".env")
+            env.set("JELLYFIN_DRI_PATH", JELLYFIN_CPU_PATH)
+            env.set(JELLYFIN_DOCKER_MODS_KEY, JELLYFIN_OPENCL_INTEL_MOD)
+            changes = []
+
+            configure_jellyfin_opencl_mod(
+                env, changes, dri_dir=Path(temp_dir) / "missing"
+            )
+
+            self.assertEqual(env.get(JELLYFIN_DOCKER_MODS_KEY), "")
+            self.assertIn(JELLYFIN_DOCKER_MODS_KEY, changes)
+
     def test_missing_dri_directory_uses_null_device_path(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             self.assertEqual(

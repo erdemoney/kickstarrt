@@ -34,6 +34,7 @@ services:
       <<: *timezone
       PUID: ${ENV_PUID:-1000}
       PGID: ${ENV_PGID:-1000}
+      DOCKER_MODS: ${JELLYFIN_DOCKER_MODS:-}
     # `just init` sets /dev/dri or /dev/null; map the selected path to itself.
     devices:
       - "${JELLYFIN_DRI_PATH:-/dev/null}:${JELLYFIN_DRI_PATH:-/dev/null}"

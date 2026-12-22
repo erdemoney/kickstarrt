@@ -41,6 +41,12 @@ verify with a forced transcode. The GPU must first be available to the VM/host a
 Proxmox, this can require PCI passthrough. If the stack is moved to a CPU-only host, disable hardware
 acceleration in Jellyfin.
 
+When `just init` selects an Intel render node, it also configures the LinuxServer Intel OpenCL Docker
+Mod. This supplies the OpenCL runtime inside Jellyfin for OpenCL tone mapping, including Dolby Vision
+Profile 5; it is not needed for Quick Sync or QSV VPP tone mapping. AMD and CPU-only configurations
+leave the mod unset. After changing hosts or GPU selection with `just init`, run `just up` to recreate
+Jellyfin with the updated device and mod settings.
+
 ## Transcoding path
 
 Set Dashboard → **Playback** → **Transcoding path** to `/transcode` for both CPU and
