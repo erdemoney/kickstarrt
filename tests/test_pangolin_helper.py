@@ -188,7 +188,9 @@ class PangolinHelperTests(unittest.TestCase):
             )
             config_path = install / "config/traefik/traefik_config.yml"
             config_path.parent.mkdir(parents=True)
-            config_path.write_text("experimental:\n  plugins:\n    badger:\n      version: v1.7.0\n")
+            config_path.write_text(
+                "experimental:\n  plugins:\n    badger:\n      version: v1.7.0\n"
+            )
             args = pangolin_helper.build_parser().parse_args(
                 ["update", "--install-dir", str(install), "--dry-run"]
             )
