@@ -23,11 +23,14 @@ firewall are separate, deliberate steps. Cloudflare provides DNS and certificate
 traffic goes directly to the VPS.
 
 For an optional local-server deployment, Pangolin on the VPS is the public edge and the
-[`pangolin` Newt profile](services/pangolin) creates an outbound tunnel to Jellyfin and Seerr only.
-It does not publish home-router ports or route the home LAN. Install CrowdSec at the Pangolin edge
-with the installer's `--crowdsec` option; this is required for the local-server deployment because
-the local Traefik/CrowdSec stack cannot block requests before they reach Pangolin. The local stack
-continues to protect private/tailnet access and optional direct LAN access. See the
+[`pangolin` Newt profile](services/pangolin) provides the connector. Configure Pangolin resources
+only for Jellyfin and Seerr: Newt shares the `internal` Docker network and can reach other services
+on it, so network membership is not an exposure boundary. This follows the same trusted-ingress
+model as Traefik; keep admin apps private in Pangolin and retain their application authentication.
+The connector does not publish home-router ports or route the home LAN. Install CrowdSec at the
+Pangolin edge with the installer's `--crowdsec` option; this is required for the local-server
+deployment because the local Traefik/CrowdSec stack cannot block requests before they reach Pangolin.
+The local stack continues to protect private/tailnet access and optional direct LAN access. See the
 [Pangolin setup guide](local-server-quickstart#1-install-pangolin-on-the-vps).
 
 ## What protects incoming traffic

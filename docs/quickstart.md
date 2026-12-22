@@ -143,20 +143,19 @@ Now run `just init` — it creates each stack's private `.env`, detects safe def
 the values it writes, and prompts only for the settings that need a decision. At any value prompt,
 type `?` for a short explanation, an example, and the relevant documentation reference.
 
-- Choose `vps-only` for the standard deployment; this is the default on a fresh install. Choose
-  `local` only when this machine is your home server and Pangolin runs on a separate public VPS.
-  Local mode derives the Pangolin endpoint from `DOMAIN`, prompts for the site ID and secret, and
-  enables Newt.
+- At the end, init asks whether to enable Pangolin's Newt adapter. Answer yes when this server
+  should connect to a Pangolin instance; on a fresh install, the default is no. Enabling it derives
+  the endpoint from `DOMAIN`, prompts for the site ID and secret, and enables Newt.
 - `TAILNET_IP` is auto-filled from `tailscale ip -4`; if the configured address later differs,
   init detects the drift and asks before updating it. Update the Tailscale DNS nameserver too.
 - `TIMEZONE` is prompted with the host timezone as its default and passed as `TZ` to the containers;
   they do not depend on the host's `/etc/localtime`. If the host timezone later changes, init detects
   the drift and offers to update participating stack `.env`s; run `just up` to recreate containers
   with the new setting.
-- For VPS-only deployments, `PUBLIC_BIND` is detected from the default route; if it later differs,
-  init asks before changing it. On Oracle Cloud this can be the private VCN/VNIC address, not the
-  public address. Local mode defaults it to `127.0.0.1` when unset and skips public-bind address
-  detection.
+- `PUBLIC_BIND` is detected from the default route regardless of Newt; if it later differs, init
+  asks before changing it. On Oracle Cloud this can be the private VCN/VNIC address, not the public
+  address. With Newt enabled, routers remain tailnet-only by default; `just public enable <service>`
+  opts the supported media apps into the `PUBLIC_BIND` entrypoint.
 - `CROWDSEC_BOUNCER_API_KEY` is generated for you (random 32-byte key).
 - `DOMAIN` is prompted once and synced to every participating stack. Service subdomains default
   to their app names in Compose; set a `SUB_DOMAIN_*` value in the relevant `.env` to override it.
