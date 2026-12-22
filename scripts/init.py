@@ -144,15 +144,6 @@ def valid_ip(value: str, label: str) -> str:
         raise ScriptError(f"invalid {label}: {value!r}") from exc
 
 
-def valid_deployment_mode(value: str) -> str:
-    mode = value.strip().lower()
-    if mode in {"vps", "vps-only"}:
-        return "vps-only"
-    if mode == "local":
-        return mode
-    raise ScriptError("enter vps-only or local")
-
-
 def valid_newt_value(value: str, label: str) -> str:
     value = value.strip()
     if not value:
@@ -163,16 +154,12 @@ def valid_newt_value(value: str, label: str) -> str:
 def configure_pangolin(
     media: EnvFile, domain: str, changes: list[str], *, force: bool
 ) -> None:
-    """Configure the optional Newt connector for local-server deployments."""
-    configured_mode = (
-        "local" if media.get("COMPOSE_PROFILES") == "pangolin" else "vps-only"
+    """Ask whether to configure the optional Pangolin Newt connector."""
+    enabled = confirm(
+        "Enable Pangolin's Newt adapter for this server?",
+        default=media.get("COMPOSE_PROFILES") == "pangolin",
     )
-    mode = prompt(
-        DEPLOYMENT_MODE_PROMPT,
-        current=configured_mode,
-        validator=valid_deployment_mode,
-    )
-    if mode == "vps-only":
+    if not enabled:
         if media.unset("COMPOSE_PROFILES"):
             changes.append("COMPOSE_PROFILES")
         return
@@ -216,14 +203,12 @@ def configure_pangolin(
             changes.append(key)
 
 
-def configure_public_bind(
-    traefik: EnvFile, changes: list[str], *, local_mode: bool
-) -> None:
-    """Configure the public bind for local-server or VPS mode."""
+def configure_public_bind(traefik: EnvFile, changes: list[str]) -> None:
+    """Configure the public bind from the host's default-route address."""
     public_bind = traefik.get("PUBLIC_BIND")
-    detected_public_bind = "" if local_mode else detect_public_bind()
+    detected_public_bind = detect_public_bind()
     if not public_bind:
-        public_bind = "127.0.0.1" if local_mode else detected_public_bind
+        public_bind = detected_public_bind
     if not public_bind:
         public_bind = prompt(
             PUBLIC_BIND_PROMPT, validator=lambda value: valid_ip(value, "PUBLIC_BIND")
@@ -309,13 +294,6 @@ DOMAIN_PROMPT = Prompt(
     "example.com",
     "docs/quickstart.md#4-fork-clone-and-fill-the-secrets",
 )
-DEPLOYMENT_MODE_PROMPT = Prompt(
-    "Deployment mode (vps-only or local)",
-    "Choose vps-only for a public VPS running the full stack, or local for a home "
-    "server that publishes Jellyfin and Seerr through Pangolin.",
-    "vps-only or local",
-    "docs/local-server-quickstart.md",
-)
 NEWT_ID_PROMPT = Prompt(
     "Pangolin site ID",
     "The site ID from the Newt configuration in Pangolin.",
@@ -336,7 +314,8 @@ TAILNET_PROMPT = Prompt(
 )
 PUBLIC_BIND_PROMPT = Prompt(
     "Public bind IPv4 address",
-    "The local VPS address that the provider maps to the Internet. On Oracle this may be the private VCN address.",
+    "The host address for Traefik's non-tailnet entrypoints. On a VPS this may be the "
+    "private VCN address; at home it is usually the LAN address.",
     "203.0.113.10 or 10.0.0.5",
     "docs/services/traefik.md#public-access",
 )
@@ -733,7 +712,6 @@ def configure_env(force: bool) -> list[str]:
                 validator=lambda value: validate_hostname(value, "domain"),
             )
     configure_domain(stack_envs_with_key(stack_envs, "DOMAIN"), domain, changes)
-    configure_pangolin(media, domain, changes, force=force)
     configure_timezone(stack_envs_with_key(stack_envs, "TIMEZONE"), changes)
 
     tailnet = traefik.get("TAILNET_IP")
@@ -765,12 +743,6 @@ def configure_env(force: bool) -> list[str]:
                 )
     if traefik.set("TAILNET_IP", tailnet):
         changes.append("TAILNET_IP")
-
-    configure_public_bind(
-        traefik,
-        changes,
-        local_mode=media.get("COMPOSE_PROFILES") == "pangolin",
-    )
 
     if not traefik.get("CROWDSEC_BOUNCER_API_KEY"):
         traefik.set("CROWDSEC_BOUNCER_API_KEY", secrets.token_hex(32))
@@ -853,6 +825,9 @@ def configure_env(force: bool) -> list[str]:
             )
             restic.write()
             changes.append("restic configuration")
+
+    configure_pangolin(media, domain, changes, force=force)
+    configure_public_bind(traefik, changes)
 
     for env in stack_envs.values():
         env.write()

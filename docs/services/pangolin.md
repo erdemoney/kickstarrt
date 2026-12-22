@@ -23,23 +23,26 @@ Jellyfin and Seerr:
 | Jellyfin | `http://jellyfin:8096` |
 | Seerr | `http://seerr:5055` |
 
-Newt is attached only to a dedicated Docker bridge shared with those two app containers. Jellyfin
-and Seerr remain on the existing `internal` network as well, so the local Traefik instance can keep
-serving private/tailnet access. The other media and admin containers are not attached to Newt's
-network. Do not use host networking or configure Pangolin resources for home-LAN subnets. This
-limits Newt's Docker-network peers; it is not a host firewall rule restricting all of the
-connector's possible outbound destinations.
+Newt shares the existing `internal` Docker network with the other stack services. Configure
+Pangolin resources only for Jellyfin and Seerr; network membership itself does not restrict which
+internal services Newt can reach. Keep the admin apps private through Pangolin configuration and
+their own authentication. Do not use host networking or configure Pangolin resources for home-LAN
+subnets.
 
-The extra bridge is present whenever the media stack runs, but it does not publish host ports. Newt
-itself remains stopped unless the profile is explicitly enabled.
+The `internal` network does not publish host ports. Newt itself remains stopped unless the profile
+is explicitly enabled.
+
+Compose reports Newt healthy when it is connected to Pangolin; this does not check whether individual
+Pangolin resource targets are healthy.
 
 ## Configure Newt
 
 1. In Pangolin, create a site and copy its ID and secret.
-2. Run `just init` and choose `local` when asked for the deployment mode. It derives
-   `PANGOLIN_ENDPOINT=https://pangolin.<DOMAIN>`, stores it with the site ID and secret in the
-   ignored `stacks/media-server/.env` file, and sets `COMPOSE_PROFILES=pangolin`. The site secret is
-   entered without echo. Choose `vps-only` to disable the connector profile.
+2. At the end of `just init`, choose yes when asked whether to enable Pangolin's Newt adapter. It
+   derives `PANGOLIN_ENDPOINT=https://pangolin.<DOMAIN>`, stores it with the site ID and secret in
+   the ignored `stacks/media-server/.env` file, and sets `COMPOSE_PROFILES=pangolin`. The site secret
+   is entered without echo. Choose no to disable the connector profile; the prompt defaults to the
+   current setting when re-running init.
    `just init --force` re-prompts the site ID and secret.
 3. Create two HTTP(S) resources in Pangolin, targeting the service names and ports above. **Enable
    SSL on both public resources**: Pangolin then serves them over HTTPS and redirects HTTP requests

@@ -109,14 +109,13 @@ resources.
 just init
 ```
 
-When `just init` asks for the deployment mode, choose `local`. It detects the local Tailscale
-address, configures the service domain, creates the private stack `.env` files, and derives the
-Pangolin endpoint as `https://pangolin.<DOMAIN>`. It prompts for the site ID and site secret; the
-secret is entered without echo. In local mode, init defaults an unset `PUBLIC_BIND` to
-`127.0.0.1` and does not compare an existing value with the host's LAN address. This keeps local
-Traefik's public entrypoint bound to loopback by default; its private entrypoint remains available
-on `TAILNET_IP`. Leave the routers tailnet-only unless you choose the optional LAN access mode
-described at the end of this guide.
+At the end of `just init`, choose yes when asked whether to enable Pangolin's Newt adapter. Init
+detects the local Tailscale address, configures the service domain, creates the private stack `.env`
+files, and derives the Pangolin endpoint as `https://pangolin.<DOMAIN>`. It prompts for the site ID
+and site secret; the secret is entered without echo. `PUBLIC_BIND` uses the same default-route
+detection as the VPS deployment, so it typically selects the local server's LAN address. Newt does
+not change this binding. The app routers still remain tailnet-only unless you explicitly enable
+them; see the optional LAN access section below.
 
 ## 3. Point private administration at the local server
 
@@ -137,9 +136,9 @@ for the dashboard; the remaining names under `DOMAIN` continue to resolve to the
 
 ## 4. Connect the local server to Pangolin
 
-In the Pangolin dashboard, create a site and use its ID and secret when prompted by `just init`.
-The endpoint is derived from `DOMAIN` as `https://pangolin.<DOMAIN>`. These values are stored in the
-ignored `stacks/media-server/.env` file:
+In the Pangolin dashboard, create a site. When you enable Newt at the end of `just init`, enter the
+site ID and secret. The endpoint is derived from `DOMAIN` as `https://pangolin.<DOMAIN>`. These
+values are stored in the ignored `stacks/media-server/.env` file:
 
 ```dotenv
 COMPOSE_PROFILES=pangolin
@@ -148,10 +147,11 @@ NEWT_ID=<site-id>
 NEWT_SECRET=<site-secret>
 ```
 
-Keep this file private; it is ignored by Git. The `pangolin` profile starts Newt and attaches it to
-the dedicated `pangolin-media` network shared only with Jellyfin and Seerr. The admin apps remain on
-the existing private network. Do not use host networking or configure Pangolin resources for home-LAN
-subnets.
+Keep this file private; it is ignored by Git. The `pangolin` profile starts Newt on the existing
+`internal` Docker network shared with the stack's services. Configure Pangolin resources only for
+Jellyfin and Seerr; Newt can reach other services on that network, so keep admin apps private through
+Pangolin configuration and their own authentication. Do not use host networking or configure
+Pangolin resources for home-LAN subnets.
 
 Start the stack:
 
@@ -206,8 +206,9 @@ still reach Pangolin; this setup does not require a home-router port-forward. Le
 forwarding disabled.
 
 1. Give the local server a stable, private LAN IPv4 address (for example, with a DHCP reservation).
-2. In `stacks/traefik/.env`, change `PUBLIC_BIND=127.0.0.1` to that LAN address, such as
-   `PUBLIC_BIND=192.168.1.20`. Do not use `0.0.0.0` or a public address. Apply the new port binding:
+2. Check that `PUBLIC_BIND` in `stacks/traefik/.env` is set to that LAN address, such as
+   `192.168.1.20`. If it is different, update it; do not use `0.0.0.0` or a public address. Apply
+   the port binding:
 
    ```bash
    just up

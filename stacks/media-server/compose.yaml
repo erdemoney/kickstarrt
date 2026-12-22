@@ -27,9 +27,6 @@ services:
     image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls64
     container_name: jellyfin
     <<: *lsio-init
-    networks:
-      - default
-      - pangolin-media
     depends_on:
       infinidysk:
         condition: service_healthy
@@ -63,9 +60,6 @@ services:
     image: ghcr.io/seerr-team/seerr:v3.5.2
     container_name: seerr
     <<: *unprivileged
-    networks:
-      - default
-      - pangolin-media
     init: true
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
     environment:
@@ -96,8 +90,13 @@ services:
       PANGOLIN_ENDPOINT: ${PANGOLIN_ENDPOINT:-}
       NEWT_ID: ${NEWT_ID:-}
       NEWT_SECRET: ${NEWT_SECRET:-}
-    networks:
-      - pangolin-media
+      HEALTH_FILE: /tmp/healthy
+    healthcheck:
+      test: ["CMD-SHELL", "[ -f /tmp/healthy ]"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
 
   maintainerr:
     image: ghcr.io/maintainerr/maintainerr:3.34.0
@@ -303,6 +302,3 @@ networks:
   default:
     name: internal
     external: true
-  pangolin-media:
-    name: pangolin-media
-    driver: bridge
