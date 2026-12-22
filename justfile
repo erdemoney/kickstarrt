@@ -176,9 +176,6 @@ clean:
     docker system df
     docker image prune -a -f
     docker builder prune -f
-    # Health uses Restic without pulling images; restore its pinned CLI image
-    # after pruning so the next health check can query the repository.
-    docker pull "{{ restic_image }}"
 
 # Pull the reviewed default branch, update changed containers, and verify the result.
 [group('Maintenance')]
