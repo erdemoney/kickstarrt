@@ -27,6 +27,14 @@ services:
     image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls64
     container_name: jellyfin
     <<: *lsio-init
+    # The Intel OpenCL mod installs its runtime during container init; this
+    # capability lets its package installer access apt's _apt-owned state.
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
     depends_on:
       infinidysk:
         condition: service_healthy
