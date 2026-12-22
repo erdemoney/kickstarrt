@@ -12,9 +12,7 @@ class PublicBindInitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             traefik = EnvFile(Path(temp_dir) / ".env")
             changes = []
-            with patch(
-                "scripts.init.detect_public_bind", return_value="192.168.1.20"
-            ):
+            with patch("scripts.init.detect_public_bind", return_value="192.168.1.20"):
                 with patch("scripts.init.prompt") as prompt:
                     configure_public_bind(traefik, changes)
 
