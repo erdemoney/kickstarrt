@@ -169,8 +169,10 @@ type `?` for a short explanation, an example, and the relevant documentation ref
   render node is present, defaulting to the detected `/dev/dri/renderD*` node only when sysfs
   identifies an Intel or AMD render device. If a render node exists but its vendor is unknown or
   unsupported, you can explicitly select `/dev/dri` after verifying compatibility. Compose passes
-  the selected render node into Jellyfin. Use `just init --force` to reselect after changing hosts
-  or GPU hardware. See
+  the selected render node into Jellyfin. When an Intel render node is selected, init also sets the
+  LinuxServer Intel OpenCL mod for OpenCL tone mapping; AMD and CPU-only configurations leave it
+  unset. Use `just init --force` to reselect after changing hosts or GPU hardware, then `just up` to
+  recreate Jellyfin with the new settings. See
   [Jellyfin hardware acceleration](services/jellyfin#hardware-acceleration).
 - An optional username/password prompt writes `TRAEFIK_DASHBOARD_CREDENTIALS` for the
   [Traefik dashboard](services/traefik#configuration-and-dashboard).

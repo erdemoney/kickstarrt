@@ -34,6 +34,9 @@ RESTIC_ENV = ROOT / ".env.restic"
 HUNT_ENV = ROOT / ".env.hunt"
 JELLYFIN_GPU_PATH = "/dev/dri"
 JELLYFIN_CPU_PATH = "/dev/null"
+JELLYFIN_DOCKER_MODS_KEY = "JELLYFIN_DOCKER_MODS"
+JELLYFIN_OPENCL_INTEL_MOD = "linuxserver/mods:jellyfin-opencl-intel"
+JELLYFIN_INTEL_VENDOR = "0x8086"
 JELLYFIN_SUPPORTED_GPU_VENDORS = {"0x8086", "0x1002"}
 
 
@@ -636,6 +639,32 @@ def configure_jellyfin_device(
         changes.append("JELLYFIN_DRI_PATH")
 
 
+def configure_jellyfin_opencl_mod(
+    media: EnvFile,
+    changes: list[str],
+    *,
+    dri_dir: Path = Path("/dev/dri"),
+    sysfs_root: Path = Path("/sys/class/drm"),
+) -> None:
+    """Enable Intel's OpenCL runtime mod only for Jellyfin's selected Intel GPU."""
+    device_path = media.get("JELLYFIN_DRI_PATH", JELLYFIN_CPU_PATH)
+    render_nodes = jellyfin_render_nodes(dri_dir)
+    if device_path == JELLYFIN_GPU_PATH:
+        selected_nodes = render_nodes
+    elif device_path.startswith("/dev/dri/renderD"):
+        selected_name = Path(device_path).name
+        selected_nodes = [node for node in render_nodes if node.name == selected_name]
+    else:
+        selected_nodes = []
+
+    vendor_ids = jellyfin_render_vendor_ids(selected_nodes, sysfs_root)
+    docker_mods = (
+        JELLYFIN_OPENCL_INTEL_MOD if JELLYFIN_INTEL_VENDOR in vendor_ids else ""
+    )
+    if media.set(JELLYFIN_DOCKER_MODS_KEY, docker_mods):
+        changes.append(JELLYFIN_DOCKER_MODS_KEY)
+
+
 def verify_cloudflare(token: str) -> bool:
     request = urllib.request.Request(
         "https://api.cloudflare.com/client/v4/user/tokens/verify",
@@ -775,6 +804,7 @@ def configure_env(force: bool) -> list[str]:
         changes.append("ENV_PGID")
 
     configure_jellyfin_device(media, changes, force=force)
+    configure_jellyfin_opencl_mod(media, changes)
     configure_infinidysk_keys(media, changes)
     configure_recyclarr(media, changes)
 
