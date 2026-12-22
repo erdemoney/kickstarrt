@@ -50,10 +50,6 @@ def run_maintenance() -> None:
     if deployed == previous:
         print("repository is already up to date; refreshing the stacks anyway")
     run((just, "update-all"), "update all stacks")
-    run(
-        (sys.executable, "-m", "scripts.health", "--deployment"),
-        "post-maintenance health check",
-    )
     print("maintenance completed successfully")
 
 

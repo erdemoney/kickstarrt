@@ -61,7 +61,13 @@ def restic_command(
     command = ["docker", "run", "--rm"]
     if read_only_container:
         command.extend(
-            ["--pull=never", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m"]
+            [
+                # Health queries must still work after `just clean` prunes images.
+                "--pull=missing",
+                "--read-only",
+                "--tmpfs",
+                "/tmp:rw,noexec,nosuid,size=64m",
+            ]
         )
     command.extend(
         ["--env-file", str(ENV_FILE), "-v", "/etc/localtime:/etc/localtime:ro"]

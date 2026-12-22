@@ -18,10 +18,10 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | `just up` / `just down` | Start or stop every stack. `just up --dry-run` previews changes. |
 | `just update-all` / `just update <svc>` | Pull fresh images, recreate changed containers (removing orphans), then reclaim disk with `just clean`, or update one service. |
 | `just clean` | Show Docker disk usage, then non-interactively prune unused images and build cache. Volumes are preserved. |
-| `just maintenance-run` | Fast-forward Git, update all stacks, then run health checks. |
+| `just maintenance-run` | Fast-forward Git and update all stacks. Run `just health` separately to inspect the host and services. |
 | `just maintenance-schedule` | Install the overnight maintenance timer (default: 03:00 host-local time). |
 | `just maintenance-status` / `just maintenance-unschedule` | Inspect or remove the maintenance timer. |
-| `just health` | Read-only host, firewall, DNS, container, InfiniDysk FUSE-mount, and Restic-backup health panel (with disk/load/memory/IO-pressure checks). |
+| `just health` | Read-only host, firewall, DNS, container, InfiniDysk FUSE-mount, and Restic-backup health panel (with disk/load/memory/IO-pressure checks). Pulls the pinned Restic image if backup checks are configured and the image is missing. |
 | [Beszel](services/beszel) | Host and Docker container resource history, discovery, and alerts. |
 | `just logs <stack>` / `just logs-svc <svc>` | Tail logs for a stack or service. |
 | `just restart <stack>` | Restart a stack. |
@@ -61,11 +61,12 @@ just maintenance-schedule "*-*-* 04:30:00"
 ```
 
 Each run requires a clean Git worktree, uses `git pull --ff-only`, updates the stacks, then reclaims
-disk from superseded images and build cache (`just clean`), and verifies Docker plus every expected
-container. Because images are pinned to version tags, each update leaves the previous version as an
-unused image; the cleanup reclaims it while keeping volumes and anything still referenced by a
-container. A lock prevents unattended and manual runs from overlapping. Missed runs are not replayed
-after downtime. Inspect output with:
+disk from superseded images and build cache (`just clean`). Maintenance runs do not automatically
+run health checks; run `just health` separately when you want to inspect the result. Because images
+are pinned to version tags, each update leaves the previous version as an unused image; cleanup
+reclaims it while keeping volumes and anything still referenced by a container. A lock prevents
+unattended and manual runs from overlapping. Missed runs are not replayed after downtime. Inspect
+output with:
 
 ```bash
 journalctl -u kickstarrt-maintenance.service
