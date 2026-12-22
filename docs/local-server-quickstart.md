@@ -54,33 +54,84 @@ If this VPS currently runs this project's public Traefik stack, stop that stack 
 Pangolin. They cannot both own the same public ports. The VPS-only deployment remains available as
 an alternative; do not run both public edges on this VPS at once.
 
-Use Pangolin's [official Quick Install](https://docs.pangolin.net/self-host/quick-install). The
-installer creates and starts the Pangolin, Gerbil, and Pangolin Traefik containers; it is not a
-single runtime binary. Choose Community Edition, enable tunneling/Gerbil, and enter:
-
-- The parent/base domain for the public resources.
-- The dashboard hostname, chosen outside the local `DOMAIN` suffix.
-- An email address for Let's Encrypt.
-
-For this deployment, install CrowdSec at the Pangolin edge. Public requests reach the VPS before
-they reach your local server, so the local Traefik/CrowdSec stack cannot protect Pangolin's public
-ingress. Pass `--crowdsec` to enable Pangolin's CrowdSec setup during installation, and complete its
-CrowdSec prompts:
+Install this project's small wrapper on the Pangolin VPS. It installs the wrapper as
+`/usr/local/bin/pangolin-helper`, so the command is available on `PATH`:
 
 ```bash
-curl -fsSL https://static.pangolin.net/get-installer.sh | bash
-sudo ./installer --crowdsec
+sudo curl -fsSL \
+  https://raw.githubusercontent.com/erdemoney/kickstarrt/main/scripts/pangolin_helper.py \
+  -o /usr/local/bin/pangolin-helper
+sudo chmod 0755 /usr/local/bin/pangolin-helper
 ```
 
-Pangolin's CrowdSec integration is documented as a community guide. Enabling it also turns on
-Traefik access logging for CrowdSec; see Pangolin's
-[CrowdSec guide](https://docs.pangolin.net/self-host/community-guides/crowdsec) for setup and log
-rotation details.
+The helper requires Python 3.8 or newer and uses only the Python standard library.
+
+Run the guided setup:
+
+```bash
+sudo pangolin-helper install
+```
+
+Enter the base domain and Let's Encrypt email when prompted, then review the settings summary. The
+project defaults are Enterprise Edition, SQLite, Gerbil tunneling, no SMTP, IPv6 disabled, MaxMind
+databases enabled, and CrowdSec enabled with bot detection disabled. Enterprise Edition is free for
+personal use and businesses below Pangolin's published revenue threshold; use
+`sudo pangolin-helper install --community` if Community Edition is appropriate instead. The Pangolin
+installer still asks its CrowdSec setup questions. For this deployment, keep CrowdSec enabled:
+public requests reach the VPS before they reach your local server, so the local Traefik/CrowdSec
+stack cannot protect Pangolin's public ingress.
+
+The wrapper accepts `--domain`, `--dashboard-domain`, and `--email` to supply values without the
+initial prompts. `--upstream` delegates to Pangolin's normal installer without project defaults.
+See `sudo pangolin-helper --help` and Pangolin's [Quick Install](https://docs.pangolin.net/self-host/quick-install)
+for details.
 
 Complete Pangolin's initial admin setup at the URL printed by the installer. If you need the
 one-time setup token again, run `sudo docker compose logs pangolin` from Pangolin's install
 directory. Keep its generated Compose files and configuration there (typically `/opt/pangolin`);
 this repository only configures the local Newt connector.
+
+### Update and back up Pangolin
+
+The wrapper updates the Pangolin, Gerbil, Traefik, and Badger versions in the generated project.
+Review the proposed stable versions first:
+
+```bash
+sudo pangolin-helper update --dry-run
+sudo pangolin-helper update
+```
+
+An update stops the stack long enough to archive the whole install directory, then updates the pinned
+versions, pulls the images, starts the services, and checks their status. The private archive is
+stored in `/var/backups/pangolin` by default. After a successful, healthy update, the wrapper keeps
+the five most recent managed update archives and prunes older ones. A failed update keeps its backup
+and does not automatically downgrade Pangolin because startup migrations can make downgrades unsafe.
+To follow Pangolin's recommendation to update incrementally, each run advances Pangolin by one stable
+release; rerun the update command to continue if more releases are available.
+
+Create a standalone backup with `sudo pangolin-helper backup`; these manual archives are not removed
+automatically. To preview cleanup of old wrapper-created archives, run
+`sudo pangolin-helper backup prune`; add `--yes` to remove the listed archives. The archives contain
+Pangolin secrets and database files, so keep the backup directory private and include it in off-host
+backups.
+
+To restore a backup manually, stop Pangolin, move the current install aside, and extract the complete
+archive into its parent directory. For the default `/opt/pangolin` install:
+
+```bash
+sudo docker compose -f /opt/pangolin/docker-compose.yml down
+sudo mv /opt/pangolin /opt/pangolin.failed
+sudo tar -xzf /var/backups/pangolin/<backup-archive>.tar.gz -C /opt
+sudo docker compose -f /opt/pangolin/docker-compose.yml up -d
+```
+
+Replace `<backup-archive>` with the archive filename. Restore the whole install, including its
+database, rather than pairing an older image with a database already migrated by a newer Pangolin.
+
+Pangolin's CrowdSec integration is documented as a community guide. Enabling it also turns on
+Traefik access logging for CrowdSec; see Pangolin's
+[CrowdSec guide](https://docs.pangolin.net/self-host/community-guides/crowdsec) for setup and log
+rotation details.
 
 ## 2. Prepare the local server
 
@@ -242,4 +293,4 @@ Test the LAN URLs from a device that is not connected to Tailscale. Keep Jellyfi
 authentication enabled; LAN reachability is not a substitute for application authentication.
 
 For ongoing updates, keep `COMPOSE_PROFILES=pangolin` set on the local server so `just update-all`
-includes Newt. The Pangolin VPS stack is updated separately using its generated Compose project.
+includes Newt. Update Pangolin on the VPS separately with `sudo pangolin-helper update`.

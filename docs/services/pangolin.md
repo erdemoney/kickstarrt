@@ -72,8 +72,10 @@ so test your clients and configure the Pangolin resource's auth policy according
 
 For this deployment, CrowdSec at the Pangolin edge is required: public traffic reaches Pangolin
 before it reaches the local server. The local Traefik/CrowdSec stack remains useful for private
-access, but cannot block requests before they reach Pangolin. Pangolin's installer does not enable
-CrowdSec by default; run it with `--crowdsec` and complete the CrowdSec setup prompts. Pangolin's
+access, but cannot block requests before they reach Pangolin. The project's
+[`pangolin-helper` installer](../local-server-quickstart#1-install-pangolin-on-the-vps) enables
+CrowdSec by default; complete the upstream CrowdSec setup prompts. If using Pangolin's installer
+directly, pass `--crowdsec`. Pangolin's
 [CrowdSec integration](https://docs.pangolin.net/self-host/community-guides/crowdsec) is a community
 guide, even though we require it for this deployment. Enabling it turns on Traefik access logging;
 follow Pangolin's guidance for log rotation.
