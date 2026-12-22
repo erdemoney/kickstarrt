@@ -245,9 +245,7 @@ def verify_installer_flags(installer: Path, flags: list[str], cwd: Path) -> None
             "manually and check its --help output"
         )
     help_text = f"{result.stdout}\n{result.stderr}"
-    available = set(
-        re.findall(r"(?m)^\s+-{1,2}([a-z][a-z0-9-]*)\b", help_text)
-    )
+    available = set(re.findall(r"(?m)^\s+-{1,2}([a-z][a-z0-9-]*)\b", help_text))
     required = {flag.partition("=")[0].lstrip("-") for flag in flags}
     missing = sorted(required - available)
     if missing:
@@ -308,9 +306,7 @@ def backup_directory(path: Path, install_dir: Path) -> Path:
     return destination
 
 
-def create_backup(
-    install_dir: Path, backup_dir: Path, *, kind: str = "manual"
-) -> Path:
+def create_backup(install_dir: Path, backup_dir: Path, *, kind: str = "manual") -> Path:
     if kind not in {"manual", "update"}:
         fail(f"unsupported backup type: {kind}")
     destination = backup_directory(backup_dir, install_dir)
@@ -456,8 +452,10 @@ def next_pangolin_tag(current_tag: str) -> str:
             fail("GitHub returned invalid Pangolin release information")
         versions: list[tuple[tuple[int, int, int], str]] = []
         for release in payload:
-            if not isinstance(release, dict) or release.get("draft") or release.get(
-                "prerelease"
+            if (
+                not isinstance(release, dict)
+                or release.get("draft")
+                or release.get("prerelease")
             ):
                 continue
             tag = release.get("tag_name")
@@ -747,9 +745,7 @@ def update_stack(args: argparse.Namespace) -> None:
         fail("could not identify the Pangolin image version in docker-compose.yml")
     latest_pangolin = next_pangolin_tag(existing_pangolin_image.group(1))
     latest_gerbil, _ = numeric_version(github_latest_tag("fosrl/gerbil"), "Gerbil")
-    latest_traefik, _ = numeric_version(
-        github_latest_tag("traefik/traefik"), "Traefik"
-    )
+    latest_traefik, _ = numeric_version(github_latest_tag("traefik/traefik"), "Traefik")
     latest_badger, _ = numeric_version(github_latest_tag("fosrl/badger"), "Badger")
 
     proposed_compose = original_compose
@@ -850,9 +846,7 @@ def update_stack(args: argparse.Namespace) -> None:
             raise
 
         try:
-            prune_backups(
-                backup_dir, args.keep_backups, delete=True, kind="update"
-            )
+            prune_backups(backup_dir, args.keep_backups, delete=True, kind="update")
         except PangolinError as exc:
             print(
                 f"Warning: update succeeded, but backup cleanup failed: {exc}",

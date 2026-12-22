@@ -32,9 +32,7 @@ class PangolinHelperTests(unittest.TestCase):
             {"tag_name": "v1.31.0-beta.1", "draft": False, "prerelease": True},
         ]
         with patch.object(pangolin_helper, "github_api_json", return_value=releases):
-            self.assertEqual(
-                pangolin_helper.next_pangolin_tag("1.28.3-ee"), "1.29.0"
-            )
+            self.assertEqual(pangolin_helper.next_pangolin_tag("1.28.3-ee"), "1.29.0")
 
     def test_replace_service_image_updates_only_requested_service(self):
         compose = (
@@ -58,11 +56,7 @@ class PangolinHelperTests(unittest.TestCase):
         self.assertIn('image: "docker.io/traefik:v3.7.20"', updated)
 
     def test_replace_traefik_and_badger_versions_preserves_formatting(self):
-        compose = (
-            "services:\n"
-            "  traefik:\n"
-            "    image: docker.io/traefik:v3.7.20\n"
-        )
+        compose = "services:\n  traefik:\n    image: docker.io/traefik:v3.7.20\n"
         updated_compose, _, image = pangolin_helper.replace_service_image(
             compose, "traefik", "3.8.0"
         )
@@ -194,12 +188,7 @@ class PangolinHelperTests(unittest.TestCase):
             )
             config_path = install / "config/traefik/traefik_config.yml"
             config_path.parent.mkdir(parents=True)
-            config_path.write_text(
-                "experimental:\n"
-                "  plugins:\n"
-                "    badger:\n"
-                "      version: v1.7.0\n"
-            )
+            config_path.write_text("experimental:\n  plugins:\n    badger:\n      version: v1.7.0\n")
             args = pangolin_helper.build_parser().parse_args(
                 ["update", "--install-dir", str(install), "--dry-run"]
             )
@@ -240,7 +229,9 @@ class PangolinHelperTests(unittest.TestCase):
                 symlink.symlink_to(managed)
             except OSError:
                 self.skipTest("symlinks are unavailable")
-            self.assertEqual(pangolin_helper.list_managed_backups(backup_dir), [managed])
+            self.assertEqual(
+                pangolin_helper.list_managed_backups(backup_dir), [managed]
+            )
 
     def test_project_install_flags_preseed_upstream_installer(self):
         with tempfile.TemporaryDirectory() as temp_dir:
