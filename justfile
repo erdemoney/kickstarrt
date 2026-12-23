@@ -125,7 +125,13 @@ restart stack:
 tailnet-startup-install:
     #!/usr/bin/env bash
     set -euo pipefail
-    unit="kickstarrt-tailnet@$(id -un).service"
+    user="$(id -un)"
+    unit="kickstarrt-tailnet@${user}.service"
+    repo_dir="$(git rev-parse --show-toplevel)"
+    env_file="$(mktemp)"
+    trap 'rm -f "$env_file"' EXIT
+    python3 -c 'import json, sys; print("KICKSTARRT_DIR=" + json.dumps(sys.argv[1]))' "$repo_dir" >"$env_file"
+    sudo install -D -m 0644 "$env_file" "/etc/kickstarrt-tailnet/${user}.env"
     sudo install -m 0644 systemd/kickstarrt-tailnet@.service /etc/systemd/system/
     sudo systemctl daemon-reload
     sudo systemctl enable "$unit"
