@@ -263,6 +263,12 @@ This gives devices on your trusted home LAN a direct route through local Traefik
 still reach Pangolin; this setup does not require a home-router port-forward. Leave any such
 forwarding disabled.
 
+If a LAN device uses the public `watch.<DOMAIN>` hostname without a local DNS override, it reaches
+the Pangolin VPS. Jellyfin's video then crosses your home internet connection to the VPS and back to
+the player, using home upload and download bandwidth. A typical home router cannot bypass that route:
+the hostname points to the remote VPS, not to the router. The LAN DNS overrides below keep local
+playback on your home network; public DNS and Internet users continue to use Pangolin.
+
 1. Give the local server a stable, private LAN IPv4 address (for example, with a DHCP reservation).
 2. Check that `PUBLIC_BIND` in `stacks/traefik/.env` is set to that LAN address, such as
    `192.168.1.20`. If it is different, update it; do not use `0.0.0.0` or a public address. Apply
