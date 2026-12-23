@@ -24,7 +24,7 @@ x-unprivileged: &unprivileged
 
 services:
   jellyfin:
-    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls64
+    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls65
     container_name: jellyfin
     <<: *lsio-init
     # The Intel OpenCL mod installs its runtime during container init; this
