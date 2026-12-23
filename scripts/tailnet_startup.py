@@ -14,7 +14,6 @@ from .common import ROOT, ScriptError, run
 
 SERVICE_NAME = "kickstarrt-tailnet"
 SERVICE_UNIT = Path(f"/etc/systemd/system/{SERVICE_NAME}.service")
-LEGACY_TEMPLATE = Path("/etc/systemd/system/kickstarrt-tailnet@.service")
 
 
 def service_content(user: str, repo_root: Path = ROOT) -> str:
@@ -66,24 +65,6 @@ def write_unit(path: Path, content: str) -> None:
         raise ScriptError(f"could not write {path}")
 
 
-def stop_legacy_unit(user: str) -> None:
-    """Stop the earlier templated unit before replacing it with a generated unit."""
-    legacy_instance = f"kickstarrt-tailnet@{user}.service"
-    subprocess.run(
-        ["sudo", "systemctl", "disable", "--now", legacy_instance],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
-    subprocess.run(
-        ["sudo", "systemctl", "reset-failed", legacy_instance],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
-    run(("sudo", "rm", "-f", str(LEGACY_TEMPLATE)), "remove legacy tailnet unit")
-
-
 def install() -> None:
     if shutil.which("systemctl") is None:
         raise ScriptError("systemd is unavailable")
@@ -99,7 +80,6 @@ def install() -> None:
         f"  Unit    : {SERVICE_UNIT}"
     )
 
-    stop_legacy_unit(user)
     write_unit(SERVICE_UNIT, content)
     run(("sudo", "systemctl", "daemon-reload"), "reload systemd")
     run(("sudo", "systemctl", "enable", SERVICE_NAME), "enable tailnet startup")
