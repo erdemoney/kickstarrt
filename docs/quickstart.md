@@ -342,7 +342,8 @@ just tailnet-startup-install
 > without touching anything.
 >
 > `just tailnet-startup-install` installs a systemd unit that waits for the Tailscale interface
-> before starting Traefik and CoreDNS after reboot. It requires systemd and sudo.
+> before starting Traefik and CoreDNS after reboot. It records this checkout's path, so the repository
+> can be cloned outside `~/docker/kickstarrt`. It requires systemd and sudo.
 
 ### Verify the first boot
 
