@@ -128,7 +128,8 @@ tailnet-startup-install:
     unit="kickstarrt-tailnet@$(id -un).service"
     sudo install -m 0644 systemd/kickstarrt-tailnet@.service /etc/systemd/system/
     sudo systemctl daemon-reload
-    sudo systemctl enable --now "$unit"
+    sudo systemctl enable "$unit"
+    sudo systemctl restart "$unit"
 
 # Stream logs for one stack, e.g. `just logs media-server`
 logs stack:
