@@ -25,6 +25,7 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | [Beszel](services/beszel) | Host and Docker container resource history, discovery, and alerts. |
 | `just logs <stack>` / `just logs-svc <svc>` | Tail logs for a stack or service. |
 | `just restart <stack>` | Restart a stack. |
+| `just tailnet-startup-install` | Install a systemd unit that waits for the Tailscale interface before starting Traefik and CoreDNS at boot. |
 | `just validate` | Run `docker compose config -q` on every stack without writing `.env` files. |
 | `just prepare` | Create media directories, app config directories, and `acme.json` (called by `just up`; supports `--dry-run`). |
 | `just wire` | Reconcile app integrations and prepare the Beszel agent; use `--dry-run` to preview. |

@@ -333,12 +333,16 @@ domain with no fallback, and nothing is listening yet. Expected — it heals at 
 
 ```bash
 just up
+just tailnet-startup-install
 ```
 
 > **Under the hood:** `just up` first runs `just networks` and `just prepare`, then starts every
 > stack. Both steps are safe to audit before they run: `just up --dry-run` reports on the network,
 > the directories and `.env` values that would change, and Compose's plan for each stack — all
 > without touching anything.
+>
+> `just tailnet-startup-install` installs a systemd unit that waits for the Tailscale interface
+> before starting Traefik and CoreDNS after reboot. It requires systemd and sudo.
 
 ### Verify the first boot
 
