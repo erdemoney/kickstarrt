@@ -380,7 +380,8 @@ InfiniDysk first, because the \*arrs download through it.
    Define and test your own cleanup rules → [Maintainerr setup](services/maintainerr). Its UI has
    no built-in login; keep it reachable only over the tailnet.
 
-`just wire --dry-run` previews the changes, and `just wire` applies each confirmed checkpoint.
+`just wire --dry-run` previews the changes, and `just wire` lets you apply or skip each checkpoint;
+enter `q` to stop reviewing.
 Minimum before going public: each service you choose to publish has its admin account and
 authentication configured — [the security gate](security#public-services). Maintainerr remains
 tailnet-only because it has no built-in login.

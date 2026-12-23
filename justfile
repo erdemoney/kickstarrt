@@ -223,10 +223,11 @@ health:
 # Reconcile the stable cross-service wiring through application APIs, including
 # first-run setup and media/request-manager links; also prepare the Beszel agent
 # from the Hub's public key. Cleanup rules remain operator-configured.
-# Interactive by default: each service-level change is displayed and requires
-# confirmation. Use `just wire --dry-run` to preview or `just wire --yes` only
-# when the plan has already been reviewed. API calls run from a temporary
-# container on the internal network, keeping Docker service names private.
+# Interactive by default: each service-level change is displayed for confirmation;
+# declining skips it and continues, while `q` stops reviewing. Use `just wire
+# --dry-run` to preview or `just wire --yes` only when the plan has already been
+# reviewed. API calls run from a temporary container on the internal network,
+# keeping Docker service names private.
 
 # Reconcile app integrations
 [arg("yes", long="yes", value="--yes", help="apply all planned changes without prompting")]

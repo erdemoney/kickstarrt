@@ -2255,12 +2255,54 @@ def monitoring_env() -> EnvFile:
         raise WireError(f"could not read {MONITORING_ENV}: {exc}") from exc
 
 
-def confirm(change: Change) -> bool:
+def confirm(change: Change) -> str:
     print(f"\n{change.service}: {change.description}")
     for detail in change.details:
         print(f"  - {detail}")
-    answer = input("Apply this change? [y/N] ").strip().lower()
-    return answer in {"y", "yes"}
+    while True:
+        answer = input("Apply this change? [y/N/q] ").strip().lower()
+        if answer in {"q", "quit"}:
+            return "quit"
+        if answer in {"y", "yes"}:
+            return "apply"
+        if answer in {"", "n", "no"}:
+            return "skip"
+        print("Please answer y, n, or q.")
+
+
+def apply_changes(changes: list[Change], yes: bool) -> int:
+    applied = 0
+    skipped = 0
+    for index, change in enumerate(changes):
+        decision = "apply" if yes else confirm(change)
+        if decision == "quit":
+            remaining = len(changes) - index
+            print(f"Stopped by user; {remaining} checkpoint(s) left unapplied.")
+            print(f"Applied {applied}/{len(changes)} checkpoint(s); skipped {skipped}.")
+            return 0
+        if decision == "skip":
+            print("Skipped; continuing to the next checkpoint.")
+            skipped += 1
+            continue
+        try:
+            change.apply()
+        except WireError as exc:
+            print(
+                f"error applying {change.service}/{change.description}: {exc}",
+                file=sys.stderr,
+            )
+            print(
+                f"Applied {applied} and skipped {skipped} checkpoint(s); "
+                "stopping to avoid cascading changes.",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"Applied: {change.service} - {change.description}")
+        applied += 1
+    print(
+        f"Completed {applied}/{len(changes)} checkpoint(s); skipped {skipped}."
+    )
+    return 0
 
 
 def run_wire(
@@ -2378,27 +2420,7 @@ def run_wire(
                 print(f"  - {detail}")
         return 0
 
-    applied = 0
-    for change in changes:
-        if not args.yes and not confirm(change):
-            print("Skipped; stopping before the next checkpoint.")
-            break
-        try:
-            change.apply()
-        except WireError as exc:
-            print(
-                f"error applying {change.service}/{change.description}: {exc}",
-                file=sys.stderr,
-            )
-            print(
-                f"Applied {applied} checkpoint(s); stopping to avoid cascading changes.",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"Applied: {change.service} - {change.description}")
-        applied += 1
-    print(f"Completed {applied}/{len(changes)} checkpoint(s).")
-    return 0
+    return apply_changes(changes, args.yes)
 
 
 def main() -> int:
