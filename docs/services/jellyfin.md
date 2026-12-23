@@ -52,10 +52,10 @@ this capability.
 ## Transcoding path
 
 Set Dashboard → **Playback** → **Transcoding path** to `/transcode` for both CPU and
-hardware-accelerated transcoding. This path is a tmpfs limited to 4 GiB and owned by the configured
-media UID/GID. The tmpfs uses host memory as files are written; it does not reserve the full 4 GiB up
-front. If it fills, transcoding can fail, but it will not consume additional root-disk space. HLS
-playback can retain generated segments during a session to support seeking.
+hardware-accelerated transcoding. `/transcode` uses the Jellyfin container's writable layer, backed by
+the host's Docker storage. These temporary files are removed when the container is replaced; they are
+not stored in a host-mounted directory. HLS playback can retain generated segments during a session to
+support seeking, so failed cleanup can consume host disk space.
 
 ## CPU-only playback
 
@@ -69,8 +69,8 @@ edit a user → **Access** → **Media playback**.
 | Allow audio playback that requires transcoding | On |
 
 Repeat for each user; new users inherit the default, which allows video transcoding. With this policy,
-video that needs re-encoding fails instead of consuming CPU and filling the transcode tmpfs, while
-remux and audio transcoding remain available. The shipped **Direct Play** profiles in
+video that needs re-encoding fails instead of consuming CPU, while remux and audio transcoding remain
+available. The shipped **Direct Play** profiles in
 [Recyclarr](recyclarr) favor formats compatible with this policy.
 
 ## Chapter images and Trickplay

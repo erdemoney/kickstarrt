@@ -50,8 +50,6 @@ services:
       - ../../data/jellyfin/config:/config
       - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
-    tmpfs:
-      - "/transcode:size=4g,uid=${ENV_PUID:-1000},gid=${ENV_PGID:-1000},mode=0750"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.jellyfin.entrypoints=${JELLYFIN_ENTRYPOINTS:-https-tailnet}"

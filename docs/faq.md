@@ -96,9 +96,10 @@ and Trickplay extraction cannot process it as a local file. Symlinks expose the 
 Jellyfin as a `File`; neither strategy stores the media on the VPS. TheIntroDB is used here instead
 of local Intro Skipper analysis.
 
-With STRM inputs, Jellyfin leaves Remux HLS segments in `/transcode` as the client watches them.
-They accumulate until the 4 GiB tmpfs fills and playback stalls. FUSE symlinks expose a `File` input,
-allowing Jellyfin to clean segments during playback.
+With STRM inputs, Jellyfin can retain Remux HLS segments in `/transcode` as the client watches them.
+FUSE symlinks expose a `File` input, allowing Jellyfin to clean segments during playback. The
+transcode path uses the container's disk-backed writable layer, so this cleanup avoids unnecessary
+disk use.
 
 The trade-off is that symlinks require the FUSE mount to be available at the same container path in
 every reader. STRM is more portable when Jellyfin cannot share that mount. See
