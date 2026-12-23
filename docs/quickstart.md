@@ -330,9 +330,14 @@ Cloudflare `1.1.1.1` or Google `8.8.8.8`).
 ## 8. First boot
 
 ```bash
-just up
+just deploy
 just tailnet-startup-install
 ```
+
+`just deploy` reruns `just init` (so missing values and detected changes can be handled), validates
+the Compose files, and starts every stack. It then pauses for the app first-run setup described in
+§9 and runs the interactive `just wire` review when you press Enter. If you stop at the pause, the
+stack stays running; finish setup and run `just wire` later.
 
 > **Under the hood:** `just up` first runs `just networks` and `just prepare`, then starts every
 > stack. Both steps are safe to audit before they run: `just up --dry-run` reports on the network,
@@ -371,11 +376,11 @@ InfiniDysk first, because the \*arrs download through it.
 1. **InfiniDysk** — sign in at `https://infinidysk.<DOMAIN>` with the imported admin account (or
    create one on a fresh install), then configure the Usenet provider in Settings. Imports use
    FUSE-backed symlinks → [InfiniDysk](services/infinidysk).
-2. **\*arrs** — run `just wire` on the box. It provisions root folders and the
-   InfiniDysk download clients, Prowlarr sync, Bazarr connections, Recyclarr's API secrets, and
-   the Sonarr/Radarr → Jellyfin scan connections (creating the Jellyfin admin account and API
-   key on first run, or minting the key from the existing admin credentials). Finish
-    language profiles in the GUI → [Bazarr](services/bazarr).
+2. **\*arrs** — complete their first-run setup at the `just deploy` pause. Press Enter to continue;
+   deploy runs `just wire`, which provisions root folders and the InfiniDysk download clients,
+   Prowlarr sync, Bazarr connections, Recyclarr's API secrets, and the Sonarr/Radarr → Jellyfin scan
+   connections (creating the Jellyfin admin account and API key on first run, or minting the key from
+   the existing admin credentials). Finish language profiles in the GUI → [Bazarr](services/bazarr).
 3. **Jellyfin** — a fresh `just wire` already created the admin account and API key, so finish the
    setup: add the libraries under `/mnt/media/library/shows` and
    `/mnt/media/library/movies` and set the transcode path → [Jellyfin](services/jellyfin).
@@ -388,7 +393,8 @@ InfiniDysk first, because the \*arrs download through it.
    no built-in login; keep it reachable only over the tailnet.
 
 `just wire --dry-run` previews the changes, and `just wire` lets you apply or skip each checkpoint;
-enter `q` to stop reviewing.
+enter `q` to stop reviewing. If you stopped `just deploy` at its first-run pause, run `just wire`
+manually when ready.
 Minimum before going public: each service you choose to publish has its admin account and
 authentication configured — [the security gate](security#public-services). Maintainerr remains
 tailnet-only because it has no built-in login.
