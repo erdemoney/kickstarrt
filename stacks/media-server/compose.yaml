@@ -49,8 +49,6 @@ services:
     volumes:
       - ../../data/jellyfin/config:/config
       - ../../data/media:/mnt/media
-      # Temporary alias for library paths persisted by existing app databases.
-      - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
@@ -137,8 +135,6 @@ services:
     volumes:
       - ../../data/radarr:/config
       - ../../data/media:/mnt/media
-      # Temporary alias for library paths persisted by existing app databases.
-      - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
@@ -171,8 +167,6 @@ services:
     volumes:
       - ../../data/sonarr:/config
       - ../../data/media:/mnt/media
-      # Temporary alias for library paths persisted by existing app databases.
-      - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
@@ -258,8 +252,6 @@ services:
     volumes:
       - ../../data/bazarr/config:/config
       - ../../data/media:/mnt/media
-      # Temporary alias for library paths persisted by existing app databases.
-      - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
       - "traefik.enable=true"
@@ -305,8 +297,6 @@ services:
     volumes:
       - ../../data/infinidysk:/config
       - ../../data/media:/mnt/media:rshared
-      # Temporary alias for library paths persisted by existing app databases.
-      - ../../data/media:/mnt/usenet:rshared
       - /mnt/infinidysk:/mnt/infinidysk:rshared
     labels:
       - "traefik.enable=true"

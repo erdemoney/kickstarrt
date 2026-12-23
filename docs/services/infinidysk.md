@@ -13,9 +13,8 @@ library symlinks through InfiniDysk's FUSE mount. The media itself does not land
 
 The active config is `data/infinidysk`, mounted at `/config`. The host library is `data/media`,
 mounted at `/mnt/media`. InfiniDysk mounts its FUSE filesystem at `/mnt/infinidysk/mount`; Jellyfin,
-Sonarr, Radarr, and Bazarr receive that mount at the same container path. During the container-path
-migration, `/mnt/usenet` is temporarily bind-mounted to the same host directory so saved app paths
-remain resolvable.
+Sonarr, Radarr, and Bazarr receive that mount at the same container path. All media apps use
+`/mnt/media` as the canonical library path.
 
 Imports use the `symlinks` strategy. Compose gives InfiniDysk `/dev/fuse`, `SYS_ADMIN`, and
 `apparmor:unconfined`; media readers receive the shared mount as a slave. The container runs with
@@ -64,20 +63,16 @@ season packs start failing in the queue, adjust the watchdog threshold in the Se
 blaming a release. Keep `queue.worker-count` at 1 — extra workers share the same connection pool and
 add no provider capacity.
 
-## Container path migration
+## Container paths
 
-Compose mounts the same host directory at `/mnt/media` and, temporarily, `/mnt/usenet`. The latter
-is a compatibility alias for paths already saved in Radarr, Sonarr, Bazarr, and Jellyfin. No host
-files or library symlinks are copied or rewritten; their targets remain under
-`/mnt/infinidysk/mount`.
+Compose mounts `data/media` at `/mnt/media` for Jellyfin, Sonarr, Radarr, Bazarr, and InfiniDysk.
+Persisted library paths in each app must use this same container path. Library symlinks continue to
+target `/mnt/infinidysk/mount`; changing a path does not copy or rewrite host files.
 
-After deploying the dual mount, run `just wire` to configure the new Arr root folders, Seerr
-directories, and InfiniDysk library directory. This does **not** rewrite existing movie/series
-paths or Jellyfin library locations. Update those with each app's supported UI/API, then resync
-Bazarr from the Arrs. Test one item first and confirm the symlink still resolves to the same target;
-do not bulk-migrate until that succeeds, and do not edit application databases with text replacement.
-Keep the compatibility alias until every saved path has been moved and verified. Removing it is a
-separate final change.
+Before changing a container-visible library path, update saved paths through the app's supported
+API or UI and verify its records. Jellyfin item paths are indexed; changing a library root requires
+a controlled scan and a user-data preservation plan. Do not edit application databases with
+text replacement.
 
 `just prepare` creates and owns `data/media`, which Compose mounts as `/mnt/media`; Arr and Jellyfin
 library paths should use this container path. It also prepares the dedicated host mount parent
@@ -86,8 +81,7 @@ library paths should use this container path. It also prepares the dedicated hos
 Two path invariants matter: Sonarr and Radarr must see InfiniDysk's `completed-symlinks` directory
 at the same container path InfiniDysk reports, and every app following a library symlink must see
 `/mnt/infinidysk/mount` at that same path. Compose keeps the library at `/mnt/media` and propagates
-the FUSE mount to Jellyfin and the Arrs without host-published ports. Keep the temporary
-`/mnt/usenet` alias until all persisted library paths have been migrated and verified.
+the FUSE mount to Jellyfin and the Arrs without host-published ports.
 
 ## Import strategy
 

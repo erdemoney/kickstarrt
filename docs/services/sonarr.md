@@ -12,11 +12,6 @@ Open `https://sonarr.<DOMAIN>` over the tailnet and create the administrator acc
 configures the root folder (`/mnt/media/library/shows`), InfiniDysk download client, and app
 connections. If you regenerate the API key, run `just wire` again.
 
-During the `/mnt/media` migration, the existing `/mnt/usenet` path remains mounted temporarily so
-saved series paths continue to resolve. `just wire` creates the new root folder but does not rewrite
-existing series paths. Migrate those paths in Sonarr and verify a sample before migrating the rest;
-do not remove the compatibility mount until all series paths use `/mnt/media`.
-
 ## Quality profiles
 
 Use **Direct Play** for regular series. For anime, set the series type to **Anime** and select

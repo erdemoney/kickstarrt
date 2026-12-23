@@ -24,9 +24,8 @@ Save each library, then scan. The shared bind is mounted at the same path in Jel
 so no path mapping is needed.
 
 The library entries are symlinks into InfiniDysk's FUSE mount at `/mnt/infinidysk/mount`. Compose
-propagates the mount into Jellyfin; keep that mount path unchanged in the container. The old
-`/mnt/usenet` bind is retained temporarily so Jellyfin's saved library paths keep working during
-migration. Update the library locations to `/mnt/media` and verify a scan before removing that alias.
+propagates the mount into Jellyfin; keep that mount path unchanged in the container. Jellyfin library
+locations and indexed item paths use the canonical `/mnt/media` path shared with the Arrs.
 
 ## Hardware acceleration
 
