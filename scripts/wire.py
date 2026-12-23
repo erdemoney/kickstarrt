@@ -2299,9 +2299,7 @@ def apply_changes(changes: list[Change], yes: bool) -> int:
             return 1
         print(f"Applied: {change.service} - {change.description}")
         applied += 1
-    print(
-        f"Completed {applied}/{len(changes)} checkpoint(s); skipped {skipped}."
-    )
+    print(f"Completed {applied}/{len(changes)} checkpoint(s); skipped {skipped}.")
     return 0
 
 
