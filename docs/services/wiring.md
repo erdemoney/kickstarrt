@@ -24,8 +24,10 @@ and adds Maintainerr's Jellyfin, Seerr, Radarr, and Sonarr connections. Cleanup 
 actions remain operator-configured in Maintainerr.
 
 The default mode is interactive: planned changes are displayed with secrets redacted and confirmed
-one checkpoint at a time. The command stops after a declined or failed checkpoint. Use `--yes` for
-non-interactive runs after reviewing the dry run:
+one checkpoint at a time. Choose **yes** to apply a change, **no** to skip it and continue, or **q**
+to stop reviewing checkpoints. A failed change stops the run to avoid cascading changes. The final
+summary reports applied and skipped checkpoints. Use `--yes` for non-interactive runs after
+reviewing the dry run:
 
 ```bash
 just wire --dry-run   # preview planned changes
