@@ -121,9 +121,10 @@ Read the pages in order for a first deploy; after that they're reference.
 | [FAQ](faq) | Design decisions and common questions. |
 
 App config lives under the repo's own `data/` dir — `just init` writes the stack `.env`s and
-`just prepare` creates each app's config subdirectory there. Jellyfin's temporary transcode files
-use a 4 GiB tmpfs. Media streams from your Usenet provider, so `data/media` contains library
-symlinks and subtitles, not full media.
+`just prepare` creates each app's config subdirectory there. Jellyfin's temporary transcode files use
+the container's disk-backed writable layer and are removed when the container is replaced. Media
+streams from your Usenet provider, so `data/media` contains library symlinks and subtitles, not full
+media.
 
 ## External references
 
