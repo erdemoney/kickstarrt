@@ -19,6 +19,9 @@ Sonarr, Radarr, and Bazarr receive that mount at the same container path. All me
 Imports use the `symlinks` strategy. Compose gives InfiniDysk `/dev/fuse`, `SYS_ADMIN`, and
 `apparmor:unconfined`; media readers receive the shared mount as a slave. The container runs with
 the image's default user; `PUID` and `PGID` set ownership for entries exposed by the mount.
+Compose also binds `/sys/devices/virtual/bdi` read-write so InfiniDysk can apply its FUSE read-ahead
+setting. This is a narrowly scoped sysfs bind; it assumes rootful Docker. Rootless Docker may not be
+able to write host-owned tuning files, even with this bind.
 
 The 1.x admin login and settings were imported. The provider is configured in the InfiniDysk UI.
 
@@ -35,8 +38,14 @@ The 1.x admin login and settings were imported. The provider is configured in th
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
 | `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
 | `performance.disk_cache_enabled` | off (default) | disk caching is not enabled; the in-memory cache remains enabled |
+| `performance.fuse_max_readahead_kb` | selected by the Performance preset | larger read-ahead windows can improve sequential playback; the sysfs bind lets InfiniDysk apply the setting |
 | `mount.dir` | `/mnt/infinidysk/mount` | shared FUSE mount path |
 | `mount.fuse` | `true` | serve symlink targets through the built-in FUSE filesystem |
+
+The read-ahead bind is an optional playback optimization, not a mount requirement. If InfiniDysk
+cannot apply it, the FUSE mount still works with the kernel default; check the service logs for a
+readahead warning. The setting is controlled by the Performance preset (or
+`performance.fuse_max_readahead_kb`), not by the bind itself.
 
 The article-existence check is the one setting worth understanding. With it on, InfiniDysk
 statistics every article of a release before reporting success, so a truncated or partially
