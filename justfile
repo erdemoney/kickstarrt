@@ -121,21 +121,9 @@ restart stack:
     docker compose -f "stacks/{{ stack }}/compose.yaml" restart
 
 # Install the systemd unit that waits for Tailscale before starting services
-# which bind directly to TAILNET_IP.
+# which bind directly to TAILNET_IP. The unit is generated from this checkout.
 tailnet-startup-install:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    user="$(id -un)"
-    unit="kickstarrt-tailnet@${user}.service"
-    repo_dir="$(git rev-parse --show-toplevel)"
-    env_file="$(mktemp)"
-    trap 'rm -f "$env_file"' EXIT
-    python3 -c 'import json, sys; print("KICKSTARRT_DIR=" + json.dumps(sys.argv[1]))' "$repo_dir" >"$env_file"
-    sudo install -D -m 0644 "$env_file" "/etc/kickstarrt-tailnet/${user}.env"
-    sudo install -m 0644 systemd/kickstarrt-tailnet@.service /etc/systemd/system/
-    sudo systemctl daemon-reload
-    sudo systemctl enable "$unit"
-    sudo systemctl restart "$unit"
+    python3 -m scripts.tailnet_startup install
 
 # Stream logs for one stack, e.g. `just logs media-server`
 logs stack:
