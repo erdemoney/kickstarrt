@@ -341,8 +341,9 @@ just tailnet-startup-install
 > the directories and `.env` values that would change, and Compose's plan for each stack — all
 > without touching anything.
 >
-> `just tailnet-startup-install` installs a systemd unit that waits for the Tailscale interface
-> before starting Traefik and CoreDNS after reboot. It requires systemd and sudo.
+> `just tailnet-startup-install` generates and installs a systemd unit that waits for the Tailscale
+> interface before starting Traefik and CoreDNS after reboot. It uses this checkout's path, so the
+> repository can be cloned anywhere. It requires systemd and sudo.
 
 ### Verify the first boot
 
