@@ -48,6 +48,8 @@ services:
       - "${JELLYFIN_DRI_PATH:-/dev/null}:${JELLYFIN_DRI_PATH:-/dev/null}"
     volumes:
       - ../../data/jellyfin/config:/config
+      - ../../data/media:/mnt/media
+      # Temporary alias for library paths persisted by existing app databases.
       - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
@@ -134,6 +136,8 @@ services:
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/radarr:/config
+      - ../../data/media:/mnt/media
+      # Temporary alias for library paths persisted by existing app databases.
       - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
@@ -166,6 +170,8 @@ services:
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/sonarr:/config
+      - ../../data/media:/mnt/media
+      # Temporary alias for library paths persisted by existing app databases.
       - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
@@ -251,6 +257,8 @@ services:
       PGID: ${ENV_PGID:-1000}
     volumes:
       - ../../data/bazarr/config:/config
+      - ../../data/media:/mnt/media
+      # Temporary alias for library paths persisted by existing app databases.
       - ../../data/media:/mnt/usenet
       - /mnt/infinidysk:/mnt/infinidysk:rslave
     labels:
@@ -291,11 +299,13 @@ services:
       INFINIDYSK__SAB__CATEGORIES: '["tv","movies"]'
       INFINIDYSK__NETWORK__PUBLIC_URL: "http://infinidysk:3000"
       INFINIDYSK__IMPORTS__STRATEGY: "symlinks"
-      INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/usenet/library"}]'
+      INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/mnt/media/library"}]'
     devices:
       - /dev/fuse:/dev/fuse
     volumes:
       - ../../data/infinidysk:/config
+      - ../../data/media:/mnt/media:rshared
+      # Temporary alias for library paths persisted by existing app databases.
       - ../../data/media:/mnt/usenet:rshared
       - /mnt/infinidysk:/mnt/infinidysk:rshared
     labels:

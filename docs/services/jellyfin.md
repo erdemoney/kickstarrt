@@ -16,15 +16,17 @@ In Dashboard → **Libraries** → **Add Media Library**, create a Movies librar
 For each one, choose the matching folder:
 
 ```text
-/mnt/usenet/library/movies
-/mnt/usenet/library/shows
+/mnt/media/library/movies
+/mnt/media/library/shows
 ```
 
 Save each library, then scan. The shared bind is mounted at the same path in Jellyfin and the *arrs,
 so no path mapping is needed.
 
 The library entries are symlinks into InfiniDysk's FUSE mount at `/mnt/infinidysk/mount`. Compose
-propagates the mount into Jellyfin; keep that mount path unchanged in the container.
+propagates the mount into Jellyfin; keep that mount path unchanged in the container. The old
+`/mnt/usenet` bind is retained temporarily so Jellyfin's saved library paths keep working during
+migration. Update the library locations to `/mnt/media` and verify a scan before removing that alias.
 
 ## Hardware acceleration
 
@@ -105,14 +107,14 @@ If a library is empty or an import is missing, confirm the library path above, r
 Libraries**, then check that the files are visible in the container:
 
 ```bash
-docker exec jellyfin ls -la /mnt/usenet/library/shows /mnt/usenet/library/movies
+docker exec jellyfin ls -la /mnt/media/library/shows /mnt/media/library/movies
 ```
 
 If a library item will not play, verify the symlink resolves and the FUSE mount is present from
 inside Jellyfin:
 
 ```bash
-docker exec jellyfin sh -c 'f=$(find /mnt/usenet/library -type l -print -quit); readlink "$f"; test -e "$f"'
+docker exec jellyfin sh -c 'f=$(find /mnt/media/library -type l -print -quit); readlink "$f"; test -e "$f"'
 docker exec jellyfin ls -la /mnt/infinidysk/mount
 ```
 
