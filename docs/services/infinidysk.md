@@ -12,8 +12,10 @@ library symlinks through InfiniDysk's FUSE mount. The media itself does not land
 ([Provider data usage](#provider-data-usage)).
 
 The active config is `data/infinidysk`, mounted at `/config`. The host library is `data/media`,
-mounted at `/mnt/usenet`. InfiniDysk mounts its FUSE filesystem at `/mnt/infinidysk/mount`; Jellyfin,
-Sonarr, Radarr, and Bazarr receive that mount at the same container path.
+mounted at `/mnt/media`. InfiniDysk mounts its FUSE filesystem at `/mnt/infinidysk/mount`; Jellyfin,
+Sonarr, Radarr, and Bazarr receive that mount at the same container path. During the container-path
+migration, `/mnt/usenet` is temporarily bind-mounted to the same host directory so saved app paths
+remain resolvable.
 
 Imports use the `symlinks` strategy. Compose gives InfiniDysk `/dev/fuse`, `SYS_ADMIN`, and
 `apparmor:unconfined`; media readers receive the shared mount as a slave. The container runs with
@@ -29,7 +31,7 @@ The 1.x admin login and settings were imported. The provider is configured in th
 | `sab.categories` | `["tv","movies"]` | matches Sonarr and Radarr |
 | `sab.api_key` | private `.env` key | shared with the Arr download clients |
 | `INFINIDYSK__IMPORTS__STRATEGY` | `symlinks` | environment-locked in Compose so all imports use FUSE-backed symlinks |
-| `imports.library_dirs` | `/mnt/usenet/library` | library tree health checks walk |
+| `imports.library_dirs` | `/mnt/media/library` | library tree health checks walk |
 | `network.public_url` | `http://infinidysk:3000` | reachable from Jellyfin and the Arrs |
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
 | `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
@@ -62,14 +64,30 @@ season packs start failing in the queue, adjust the watchdog threshold in the Se
 blaming a release. Keep `queue.worker-count` at 1 — extra workers share the same connection pool and
 add no provider capacity.
 
-`just prepare` creates and owns `data/media`, which Compose mounts as `/mnt/usenet`; Arr and Jellyfin
-library paths therefore stay unchanged. It also prepares the dedicated host mount parent
+## Container path migration
+
+Compose mounts the same host directory at `/mnt/media` and, temporarily, `/mnt/usenet`. The latter
+is a compatibility alias for paths already saved in Radarr, Sonarr, Bazarr, and Jellyfin. No host
+files or library symlinks are copied or rewritten; their targets remain under
+`/mnt/infinidysk/mount`.
+
+After deploying the dual mount, run `just wire` to configure the new Arr root folders, Seerr
+directories, and InfiniDysk library directory. This does **not** rewrite existing movie/series
+paths or Jellyfin library locations. Update those with each app's supported UI/API, then resync
+Bazarr from the Arrs. Test one item first and confirm the symlink still resolves to the same target;
+do not bulk-migrate until that succeeds, and do not edit application databases with text replacement.
+Keep the compatibility alias until every saved path has been moved and verified. Removing it is a
+separate final change.
+
+`just prepare` creates and owns `data/media`, which Compose mounts as `/mnt/media`; Arr and Jellyfin
+library paths should use this container path. It also prepares the dedicated host mount parent
 `/mnt/infinidysk`, outside the project backup tree.
 
 Two path invariants matter: Sonarr and Radarr must see InfiniDysk's `completed-symlinks` directory
 at the same container path InfiniDysk reports, and every app following a library symlink must see
-`/mnt/infinidysk/mount` at that same path. Compose keeps the library at `/mnt/usenet` and propagates
-the FUSE mount to Jellyfin and the Arrs without host-published ports.
+`/mnt/infinidysk/mount` at that same path. Compose keeps the library at `/mnt/media` and propagates
+the FUSE mount to Jellyfin and the Arrs without host-published ports. Keep the temporary
+`/mnt/usenet` alias until all persisted library paths have been migrated and verified.
 
 ## Import strategy
 

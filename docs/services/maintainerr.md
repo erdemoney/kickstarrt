@@ -53,7 +53,7 @@ action; see its rule options and [Seerr rule fields](https://docs.maintainerr.in
 
 In this stack, Radarr and Sonarr manage library symlinks. Maintainerr can remove those through the
 *arr APIs; the corresponding media remains on the Usenet provider. Maintainerr's
-optional leftover-folder cleanup needs `/mnt/usenet` mounted read-write at that exact same path in
+optional leftover-folder cleanup needs `/mnt/media` mounted read-write at that exact same path in
 the container, which this Compose service does not mount. Leave that option off unless you
 deliberately add and verify the mount.
 

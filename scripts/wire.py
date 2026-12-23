@@ -1777,9 +1777,9 @@ def seerr_arr_change(
         "baseUrl": "",
         "externalUrl": f"https://{subdomain}.{domain}",
         "activeDirectory": (
-            "/mnt/usenet/library/shows"
+            "/mnt/media/library/shows"
             if app == "sonarr"
-            else "/mnt/usenet/library/movies"
+            else "/mnt/media/library/movies"
         ),
         "is4k": False,
         "syncEnabled": True,
@@ -2320,8 +2320,8 @@ def run_wire(
         if infinidysk_change:
             changes.append(infinidysk_change)
         for app, path in (
-            ("sonarr", "/mnt/usenet/library/shows"),
-            ("radarr", "/mnt/usenet/library/movies"),
+            ("sonarr", "/mnt/media/library/shows"),
+            ("radarr", "/mnt/media/library/movies"),
         ):
             change = root_folder_change(http, app, keys[app], path)
             if change:
