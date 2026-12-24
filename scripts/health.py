@@ -406,18 +406,6 @@ def main(argv: list[str] | None = None) -> int:
         else:
             results.append(("CrowdSec bouncer", FAIL, "docker is not installed"))
 
-        corefile = ROOT / "data" / "coredns" / "Corefile"
-        readable = corefile.is_file() and bool(corefile.stat().st_mode & 0o004)
-        results.append(
-            (
-                "CoreDNS Corefile",
-                OK if readable else FAIL,
-                "readable"
-                if readable
-                else f"missing or not world-readable: {corefile}",
-            )
-        )
-
     try:
         stacks = stack_names()
     except ScriptError as exc:

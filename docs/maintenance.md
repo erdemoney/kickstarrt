@@ -21,15 +21,14 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | `just maintenance-run` | Fast-forward Git and update all stacks. Run `just health` separately to inspect the host and services. |
 | `just maintenance-schedule` | Install the overnight maintenance timer (default: 03:00 host-local time). |
 | `just maintenance-status` / `just maintenance-unschedule` | Inspect or remove the maintenance timer. |
-| `just health` | Read-only host, firewall, DNS, container, InfiniDysk FUSE-mount, and Restic-backup health panel (with disk/load/memory/IO-pressure checks). Pulls the pinned Restic image if backup checks are configured and the image is missing. |
+| `just health` | Read-only host, firewall, container, InfiniDysk FUSE-mount, and Restic-backup health panel (with disk/load/memory/IO-pressure checks). Pulls the pinned Restic image if backup checks are configured and the image is missing. |
 | [Beszel](services/beszel) | Host and Docker container resource history, discovery, and alerts. |
 | `just logs <stack>` / `just logs-svc <svc>` | Tail logs for a stack or service. |
 | `just restart <stack>` | Restart a stack. |
-| `just tailnet-startup-install` | Install a systemd unit that waits for the Tailscale interface before starting Traefik and CoreDNS at boot. |
+| `just tailnet-startup-install` | Install or refresh a systemd unit that waits for the Tailscale interface before starting Traefik at boot. Re-run after updating this repo's startup unit. |
 | `just validate` | Run `docker compose config -q` on every stack without writing `.env` files. |
 | `just prepare` | Create media directories, app config directories, and `acme.json` (called by `just up`; supports `--dry-run`). |
 | `just wire` | Reconcile app integrations and prepare the Beszel agent; use `--dry-run` to preview. |
-| `just dns` | Print the Tailscale split-DNS resolver setup (see [Tailscale](tailscale)). |
 | `just networks` | Create the shared `internal` network; supports `--dry-run`. |
 | `just public enable <svc>` / `just public disable <svc>` | Change a user-facing service's public Traefik router, without changing DNS or firewall rules. |
 | `just public status` | Show whether Jellyfin and Seerr are tailnet-only or also routed publicly. |
@@ -95,5 +94,5 @@ a newer release.
 | Traefik won't start after a repo change | First start downloads plugins; check outbound internet and run `just validate`. |
 | One container has a problem | Try `just update <svc>` after a tag bump rather than taking down the stack. |
 
-For operational DNS and edge checks, see [CoreDNS](services/coredns), [CrowdSec](services/crowdsec),
-and [Traefik](services/traefik).
+For DNS and edge setup, see [Cloudflare](cloudflare), [Tailscale](tailscale),
+[CrowdSec](services/crowdsec), and [Traefik](services/traefik).

@@ -70,7 +70,7 @@ Tailnet traffic relies on tailnet access controls rather than that rate limit.
 
 The dashboard is at `https://traefik.<DOMAIN>`, protected by basic auth and available only over the
 tailnet. It shows active routers, certificate status, and service health. See [Tailscale](../tailscale)
-for private access and [CoreDNS](coredns) for name resolution.
+for private access and [Cloudflare](../cloudflare) for the wildcard DNS record.
 
 Traefik accesses Docker through its own `traefik-docker-socket-proxy` over a private Unix socket.
 The proxy has no network and grants container discovery and event access while denying write

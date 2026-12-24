@@ -768,7 +768,7 @@ def configure_env(force: bool) -> list[str]:
             if confirm("Update TAILNET_IP to the detected address?", True):
                 tailnet = detected_tailnet
                 print(
-                    "Afterward, update the Tailscale split-DNS nameserver if the address changed."
+                    "Afterward, update the wildcard DNS A record if the address changed."
                 )
     if traefik.set("TAILNET_IP", tailnet):
         changes.append("TAILNET_IP")

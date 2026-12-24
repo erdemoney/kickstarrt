@@ -35,9 +35,8 @@ Before you start, have:
   [VPS-only Quickstart](quickstart#4-fork-and-clone-the-repository).
 - **A workstation** with a browser on the tailnet for private app administration.
 
-Use `pangolin.<DOMAIN>` for the Pangolin dashboard hostname. CoreDNS forwards that exact name to
-public DNS, so tailnet clients resolve it to the VPS's public IP while other names under `DOMAIN`
-continue to resolve to the local server.
+Use `pangolin.<DOMAIN>` for the Pangolin dashboard hostname. An explicit DNS record points it to
+the VPS's public IP; the wildcard record points other names under `DOMAIN` to the local server.
 
 ## 1. Install Pangolin on the VPS
 
@@ -177,20 +176,16 @@ them; see the optional LAN access section below.
 
 ## 3. Point private administration at the local server
 
-The local Traefik/CoreDNS stack provides private access to admin panels over Tailscale. Run:
+Create a DNS-only wildcard record for the domain that points at the local server's Tailscale IP:
 
-```bash
-just dns
-```
+Run `tailscale ip -4` on the server and use that address for `*.DOMAIN` in the domain provider's DNS
+zone. Keep the record DNS-only. Tailnet clients can resolve it through their usual recursive resolver;
+no special Tailscale nameserver setting is needed. If a resolver filters the Tailscale address range,
+see [Tailscale DNS troubleshooting](tailscale#service-access).
 
-In the Tailscale admin console, set the `DOMAIN` split-DNS nameserver to the local server's
-`TAILNET_IP`, restricted to that domain. If you previously used the VPS-only deployment, replace
-its nameserver for this suffix with the local server's address.
-
-No extra CoreDNS settings are needed for Pangolin. Its dashboard hostname is `pangolin.<DOMAIN>` and
-the tracked CoreDNS config forwards that exact name to public DNS. Ensure the dashboard's public A
-record is DNS-only and points to the Pangolin VPS's public IP. Tailnet clients use that public route
-for the dashboard; the remaining names under `DOMAIN` continue to resolve to the local server.
+Keep an explicit `pangolin.<DOMAIN>` A record pointing to the Pangolin VPS's public IP; it overrides
+the wildcard. Tailnet clients reach that dashboard through the public route, while other
+unconfigured names under `DOMAIN` resolve to the local server's tailnet IP.
 
 ## 4. Connect the local server to Pangolin
 
@@ -253,9 +248,10 @@ Keep Jellyfin and Seerr authentication enabled. Pangolin's default SSO may not w
 Jellyfin TV/mobile clients; test those clients and configure the Jellyfin resource's Pangolin auth
 policy accordingly.
 
-On tailnet devices, CoreDNS resolves names under `DOMAIN` directly to the local server. That is a
-private bypass to local Traefik; public users resolve the DNS-only records to Pangolin and traverse
-Newt. Test the public route from a device that is **not** on your tailnet, including actual playback.
+On tailnet devices, the wildcard record resolves names under `DOMAIN` directly to the local server.
+That is a private bypass to local Traefik; public users resolve explicit DNS-only records to
+Pangolin and traverse Newt. Test the public route from a device that is **not** on your tailnet,
+including actual playback.
 
 ## 7. Optional: LAN access without Tailscale
 
@@ -288,8 +284,8 @@ playback on your home network; public DNS and Internet users continue to use Pan
    “public” name, the `https` listener is bound only to the LAN address you configured.
 4. Configure your LAN DNS resolver (such as your router or Pi-hole) with local overrides mapping
    `watch.<DOMAIN>` and `requests.<DOMAIN>` to the server's LAN address. Keep the public Cloudflare
-   records pointing to the Pangolin VPS. Tailscale devices continue to use CoreDNS and the server's
-   `TAILNET_IP`.
+   records pointing to the Pangolin VPS. Tailscale devices use the public wildcard record and the
+   server's `TAILNET_IP`.
 5. If a host firewall is enabled, allow TCP `80` and `443` only from your trusted LAN subnet; Docker
    published ports may need Docker-aware firewall rules. See the
    [VPS-only Quickstart's UFW notes](quickstart#6-choose-the-firewall-model) and adapt the source
