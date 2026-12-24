@@ -54,7 +54,6 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
 | ----------- | ---- |
 | `traefik`   | TLS edge & reverse proxy on `:443` — routes every hostname, issues the wildcard Let's Encrypt cert |
 | `crowdsec`  | WAF / IP reputation — blocks scanners at the edge before they reach an app |
-| `coredns`   | tailnet DNS — resolves `*.DOMAIN` to the box's tailnet address so admin panels work by name on the tailnet |
 | `jellyfin`  | Media server & streaming to web, TV, and mobile clients |
 | `seerr`     | User request manager — "want this movie" in one click |
 | `maintainerr` | Rule-based library cleanup (admin UI; tailnet-only) |
@@ -75,10 +74,9 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
   available or host-firewall controls otherwise,
   Traefik TLS and entrypoint isolation, CrowdSec WAF, and application logins; `just health`
   checks the deployment without changing it
-- **Private admin panels** — Maintainerr, the \*arrs, InfiniDysk and the Traefik dashboard resolve by
-  name *only on your tailnet* (CoreDNS + Tailscale split DNS): `https://radarr.<DOMAIN>` from any
-  tailnet device, no public records; tailnet access is the gate, with app authentication retained
-  where available
+- **Private admin panels** — a DNS-only wildcard record maps `*.DOMAIN` to the box's tailnet IP.
+  The names are publicly resolvable, but the address is reachable only over the tailnet; Traefik
+  keeps admin routers tailnet-only, with app authentication retained where available
   ([Tailscale](https://erdemoney.github.io/kickstarrt/tailscale))
 - **Automated upkeep** — Renovate opens dependency PRs and CI validates every change (compose +
   pre-commit + a full secret-history scan)
@@ -97,11 +95,12 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
 curl -fsSL https://raw.githubusercontent.com/erdemoney/kickstarrt/main/scripts/bootstrap.sh | sudo bash   # git, just, docker + tailscale join; prints your tailnet SSH address
 git clone git@github.com:<you>/kickstarrt.git && cd kickstarrt
 just init             # configures detected values and prompts for required/optional secrets (re-runs reconcile drift; 'just init --force' re-prompts)
-just dns              # paste the printed nameserver into Tailscale (one-time; see Quickstart §7)
-just up               # networks -> config dirs -> the whole stack; panels resolve on your tailnet immediately
+just dns              # prints the wildcard A record and Tailscale split-resolver settings (Quickstart §7)
+just up               # networks -> config dirs -> the whole stack
 ```
 
-After setup: configure your libraries and users in Jellyfin and Seerr ([the docs](https://erdemoney.github.io/kickstarrt/)),
+After creating the wildcard DNS record and waiting for it to propagate, configure your libraries and
+users in Jellyfin and Seerr ([the docs](https://erdemoney.github.io/kickstarrt/)),
 then optionally enable public routers, add DNS records, and open the serving ports in your chosen firewall.
 
 Requires [Docker](https://docs.docker.com/engine/install/) and

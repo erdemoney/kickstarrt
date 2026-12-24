@@ -87,13 +87,12 @@ doesn't, so use **Ubuntu 26.04 Minimal** there instead. The full Oracle walkthro
 
 ```text
 stacks/                  compose files (one folder per stack) + .env per stack
-  traefik/               edge router on :443, CrowdSec container, CoreDNS, plugin + ACME
+  traefik/               edge router on :443, CrowdSec container, plugin + ACME
   media-server/          jellyfin, seerr, maintainerr, radarr, sonarr, prowlarr,
                          recyclarr, bazarr, infinidysk
 data/                    runtime config that lives in code
   traefik/               traefik.yml, dynamic.yml
   crowdsec/              acquis.yaml
-  coredns/               Corefile
   recyclarr/             shipped Direct Play (+ Sonarr Direct Play (Anime)) quality profiles + bootstrap (synced by recyclarr)
 .github/                 CI checks (workflow) + Renovate pipeline (workflow + global config)
 docs/                    this wiki (GitHub Pages)
@@ -131,5 +130,4 @@ media.
 - InfiniDysk docs: <https://www.infinidysk.com/getting-started/>
 - Servarr wiki (Prowlarr quick start): <https://wiki.servarr.com/prowlarr/quick-start-guide>
 - CrowdSec documentation: <https://docs.crowdsec.net>
-- CoreDNS documentation: <https://coredns.io/manual/toc/>
 - Tailscale documentation: <https://tailscale.com/kb/>

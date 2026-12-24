@@ -149,7 +149,7 @@ type `?` for a short explanation, an example, and the relevant documentation ref
   should connect to a Pangolin instance; on a fresh install, the default is no. Enabling it derives
   the endpoint from `DOMAIN`, prompts for the site ID and secret, and enables Newt.
 - `TAILNET_IP` is auto-filled from `tailscale ip -4`; if the configured address later differs,
-  init detects the drift and asks before updating it. Update the Tailscale DNS nameserver too.
+  init detects the drift and asks before updating it. Update the wildcard A record too.
 - `TIMEZONE` is prompted with the host timezone as its default and passed as `TZ` to the containers;
   they do not depend on the host's `/etc/localtime`. If the host timezone later changes, init detects
   the drift and offers to update participating stack `.env`s; run `just up` to recreate containers
@@ -306,28 +306,33 @@ On **Oracle Cloud**, delete the wizard's default `22` ingress rule after tailnet
 way in: your tailnet. In provider firewall mode, make the equivalent provider rule change
 yourself and keep any deliberate public SSH access.
 
-## 7. Register the tailnet DNS resolver
+## 7. Set up tailnet DNS
 
-One-time step in the Tailscale admin console, done **before** first boot so every app answers
-by name the moment the stack is up. The resolver is the CoreDNS container in the traefik
-stack, answering `*.DOMAIN` with the box's tailnet address — mechanics and assumptions in
-[Tailscale](tailscale).
+Create a public wildcard record that points service names at the box's Tailscale IP, then configure
+Tailscale clients to ask Cloudflare's public resolver for this domain. The DNS answers are public;
+the `100.x` address is reachable only over the tailnet. The wildcard is DNS-only, never proxied.
+See [Cloudflare](cloudflare#tailnet-only-service-names) and [Tailscale](tailscale) for the details.
 
 ```bash
-just dns     # prints the nameserver value to paste (your TAILNET_IP)
+just dns     # prints the wildcard A record and Tailscale nameserver settings
 ```
 
-1. [Tailscale Admin → DNS](https://login.tailscale.com/admin/dns) → **Nameservers** →
-   **Add nameserver** → **Custom**.
-2. Enter the value `just dns` printed (a `100.x.y.z`).
-3. Constrain it: **"Only send names in these domains"** → add your `DOMAIN` (*not* the
-   `.ts.net` name).
+1. In your domain provider's DNS zone, add a DNS-only `A` record named `*` pointing to the
+   `TAILNET_IP` printed by `just dns`. With Cloudflare, make sure the proxy is **off** (grey cloud).
+2. Keep or add explicit records for names that should resolve elsewhere. In particular,
+   `pangolin.<DOMAIN>` must point to the Pangolin VPS's public IP; public service names must point
+   to their public ingress IP. Explicit records take precedence over the wildcard.
+3. In [Tailscale Admin → DNS](https://login.tailscale.com/admin/dns) → **Nameservers**, add
+   `1.1.1.1` and `1.0.0.1` as custom nameservers, each restricted to your `DOMAIN` (*not* the
+   `.ts.net` name). Remove the old `TAILNET_IP` nameserver if you previously configured CoreDNS.
 4. Leave **MagicDNS** on and **"Override local DNS"** off. Save, then refresh DNS on your
    devices — rejoin the tailnet, or flush: `sudo dscacheutil -flushcache` (macOS),
    `sudo systemctl restart systemd-resolved` (Linux), `ipconfig /flushdns` (Windows).
 
-Until the stack boots (next step), `*.DOMAIN` lookups won't answer: split DNS intercepts the
-domain with no fallback, and nothing is listening yet. Expected — it heals at first boot.
+The DNS record can resolve before the stack boots; HTTPS works once Traefik starts after Tailscale
+assigns its IP. If a device still gets no answer, its local DNS resolver may have rebinding protection
+that filters `100.64.0.0/10`; the Tailscale-specific Cloudflare nameserver setting above should bypass
+that local resolver for `DOMAIN`.
 
 ## 8. First boot
 
@@ -342,14 +347,18 @@ just tailnet-startup-install
 > without touching anything.
 >
 > `just tailnet-startup-install` generates and installs a systemd unit that waits for the Tailscale
-> interface before starting Traefik and CoreDNS after reboot. It uses this checkout's path, so the
+> interface before starting Traefik after reboot. It uses this checkout's path, so the
 > repository can be cloned anywhere. It requires systemd and sudo.
+>
+> If this is an existing installation, run `just tailnet-startup-install` again after updating the
+> repository so the installed unit uses the current Compose service list and removes obsolete
+> containers.
 
 ### Verify the first boot
 
-`just up` runs preparation, creates the networks and runtime directories, and starts both stacks.
-The tracked Traefik and CoreDNS configuration is mounted directly; CoreDNS receives its domain
-and tailnet address through the container environment. Use the read-only health panel for the
+`just up` runs preparation, creates the networks and runtime directories, and starts all stacks.
+Traefik binds its tailnet entrypoint directly to `TAILNET_IP`. The DNS-only wildcard record maps
+service hostnames to that address. Use the read-only health panel for the
 routine checks:
 
 ```bash
@@ -463,10 +472,11 @@ what lets Docker-forwarded `:443`/`:80` through — the same syntax that opened 
 doors in §6.
 
 That's it — the enabled services are public on their configured hostnames: Cloudflare DNS → VPS `:443` →
-Traefik → CrowdSec → the apps. Admin panels stay off the public DNS and are reached over the
-tailnet by name ([Tailscale](tailscale)). Fully reversible: delete the records and remove the
-corresponding provider/UFW port rules. To remove a public router, run `just public disable
-<service>`; this does not change the firewall.
+Traefik → CrowdSec → the apps. Admin hostnames also resolve publicly through the wildcard, but point
+to the non-publicly-routable Tailscale IP and are reachable only over the tailnet
+([Tailscale](tailscale)). To remove public access, delete the explicit public A record and remove the
+corresponding provider/UFW port rules; the wildcard then points that name back to the tailnet IP.
+To remove a public router, run `just public disable <service>`; this does not change the firewall.
 
 From here: [Prowlarr](services/prowlarr) and [Services](services) can be set up any time after the
 stack is up; [Updates & CI](maintenance/updates) and [Maintenance](maintenance) are the ongoing-ops pages.

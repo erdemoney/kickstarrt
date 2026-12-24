@@ -12,7 +12,7 @@ class TailnetStartupTests(unittest.TestCase):
         self.assertIn("WorkingDirectory=/srv/apps/kickstarrt\n", service)
         self.assertIn(
             "ExecStart=/usr/bin/docker compose -f stacks/traefik/compose.yaml "
-            "up -d traefik coredns\n",
+            "up -d --remove-orphans traefik\n",
             service,
         )
         self.assertIn("ip -4 -o addr show dev tailscale0", service)

@@ -29,7 +29,6 @@ services. For general application usage, each page points to the official docume
 | --- | --- |
 | [Traefik](services/traefik) | HTTPS routing, certificates, and service exposure |
 | [CrowdSec](services/crowdsec) | Edge detection and blocking |
-| [CoreDNS](services/coredns) | Tailnet split-DNS resolver |
 | [Pangolin connector](services/pangolin) | Optional Newt tunnel for local-server deployments |
 
 ## Monitoring
