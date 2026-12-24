@@ -39,8 +39,9 @@ address:
    named `*` with the `TAILNET_IP` shown by `just dns`.
 2. Set **Proxy status** to **DNS only** (grey cloud). Cloudflare's HTTP proxy cannot reach a
    Tailscale address.
-3. In the Tailscale DNS console, add `1.1.1.1` and `1.0.0.1` as custom nameservers restricted to
-   `DOMAIN`. Remove the old `TAILNET_IP` nameserver if migrating from CoreDNS.
+3. In [Tailscale Admin → DNS](https://login.tailscale.com/admin/dns) → **Nameservers**, add
+   Cloudflare's `1.1.1.1` and `1.0.0.1` as custom nameservers, each restricted to `DOMAIN`. Do not
+   add them as global nameservers.
 
 The wildcard is publicly resolvable, so hostnames are not secret. The address is in Tailscale's
 non-publicly-routable `100.64.0.0/10` range; actual access is still enforced by the tailnet and

@@ -182,9 +182,10 @@ Create a DNS-only wildcard record for the domain that points at the local server
 just dns
 ```
 
-In the domain provider's DNS zone, set `*.DOMAIN` to the printed `TAILNET_IP`. Then, in the Tailscale
-admin console, configure `1.1.1.1` and `1.0.0.1` as nameservers restricted to `DOMAIN`; remove the
-old CoreDNS nameserver if migrating from the VPS-only setup. Keep the wildcard record DNS-only.
+In the domain provider's DNS zone, set `*.DOMAIN` to the printed `TAILNET_IP`. Then, in
+[Tailscale Admin → DNS](https://login.tailscale.com/admin/dns) → **Nameservers**, add Cloudflare's
+`1.1.1.1` and `1.0.0.1` as custom nameservers, each restricted to `DOMAIN` (not as global
+nameservers). Keep the wildcard record DNS-only.
 
 Keep an explicit `pangolin.<DOMAIN>` A record pointing to the Pangolin VPS's public IP; it overrides
 the wildcard. Tailnet clients reach that dashboard through the public route, while other

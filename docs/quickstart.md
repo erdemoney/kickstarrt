@@ -323,8 +323,8 @@ just dns     # prints the wildcard A record and Tailscale nameserver settings
    `pangolin.<DOMAIN>` must point to the Pangolin VPS's public IP; public service names must point
    to their public ingress IP. Explicit records take precedence over the wildcard.
 3. In [Tailscale Admin → DNS](https://login.tailscale.com/admin/dns) → **Nameservers**, add
-   `1.1.1.1` and `1.0.0.1` as custom nameservers, each restricted to your `DOMAIN` (*not* the
-   `.ts.net` name). Remove the old `TAILNET_IP` nameserver if you previously configured CoreDNS.
+   Cloudflare's `1.1.1.1` and `1.0.0.1` as custom nameservers, each restricted to your `DOMAIN`
+   (*not* the `.ts.net` name). Do not add them as global nameservers.
 4. Leave **MagicDNS** on and **"Override local DNS"** off. Save, then refresh DNS on your
    devices — rejoin the tailnet, or flush: `sudo dscacheutil -flushcache` (macOS),
    `sudo systemctl restart systemd-resolved` (Linux), `ipconfig /flushdns` (Windows).
