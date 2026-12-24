@@ -314,25 +314,18 @@ The DNS answer is public, but the `100.x` address is reachable only over the tai
 is DNS-only, never proxied.
 See [Cloudflare](cloudflare#tailnet-only-service-names) and [Tailscale](tailscale) for the details.
 
-```bash
-just dns     # prints the wildcard A record and optional resolver troubleshooting
-```
-
 1. In your domain provider's DNS zone, add a DNS-only `A` record named `*` pointing to the
-   `TAILNET_IP` printed by `just dns`. With Cloudflare, make sure the proxy is **off** (grey cloud).
+   output of `tailscale ip -4` on the server. With Cloudflare, make sure the proxy is **off**
+   (grey cloud).
 2. Keep or add explicit records for names that should resolve elsewhere. In particular,
    `pangolin.<DOMAIN>` must point to the Pangolin VPS's public IP; public service names must point
    to their public ingress IP. Explicit records take precedence over the wildcard.
-3. Leave **MagicDNS** enabled if you use it; no change to Tailscale's global DNS settings is needed
-   for this public record. Refresh DNS on your
-   devices — rejoin the tailnet, or flush: `sudo dscacheutil -flushcache` (macOS),
-   `sudo systemctl restart systemd-resolved` (Linux), `ipconfig /flushdns` (Windows).
 
-The DNS record can resolve before the stack boots; HTTPS works once Traefik starts after Tailscale
-assigns its IP. If a device's usual resolver filters `100.64.0.0/10`, either allow the domain through
-that resolver's rebinding protection or optionally configure a restricted Tailscale nameserver for
-`DOMAIN` using a public resolver that returns the record (for example Cloudflare `1.1.1.1` or Google
-`8.8.8.8`). `just dns` prints this optional fallback.
+Wait for DNS propagation; HTTPS works once Traefik starts after Tailscale assigns its IP. If a
+device has a cached negative answer, flush its DNS cache. If its usual resolver filters `100.64.0.0/10`,
+allow the domain through that resolver's rebinding protection or optionally configure a restricted
+Tailscale nameserver for `DOMAIN` using a public resolver that returns the record (for example
+Cloudflare `1.1.1.1` or Google `8.8.8.8`).
 
 ## 8. First boot
 

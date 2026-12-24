@@ -19,8 +19,8 @@ VPS-only path, confirm SSH works from a tailnet device before changing the firew
 
 MagicDNS provides each tailnet device with its Tailscale name. Service names under `DOMAIN` use a
 public DNS-only wildcard A record pointing to the stack host's tailnet IP. Any recursive resolver can
-look up this public record; no special Tailscale nameserver setting is normally needed. `just dns`
-prints the record and optional resolver troubleshooting; see
+look up this public record; no special Tailscale nameserver setting is normally needed. Run
+`tailscale ip -4` on the server to find the address for the DNS record; see
 [Cloudflare](cloudflare#tailnet-only-service-names).
 
 ## Service access
@@ -30,11 +30,11 @@ publicly visible, but it points to a non-publicly-routable Tailscale address. Tr
 management traffic only on its tailnet-bound HTTPS entrypoint ([Traefik](services/traefik)). Public
 access, when enabled, uses explicit DNS records and is a separate opt-in for selected services.
 
-Keep `DOMAIN` dedicated to this stack while it is registered as a split-DNS suffix. The wildcard
-answers otherwise-unconfigured subdomains with the stack host's tailnet IP. Explicit DNS records
-override it: `pangolin.<DOMAIN>` points to the Pangolin VPS, and any publicly enabled service points
-to its public ingress. The wildcard record is public and DNS-only; it does not make the Tailscale IP
-routable from the Internet. Some non-tailnet resolvers may filter these answers as DNS rebinding.
+Keep `DOMAIN` dedicated to this stack. The wildcard answers otherwise-unconfigured subdomains with the
+stack host's tailnet IP. Explicit DNS records override it: `pangolin.<DOMAIN>` points to the Pangolin
+VPS, and any publicly enabled service points to its public ingress. The wildcard record is public and
+DNS-only; it does not make the Tailscale IP routable from the Internet. Some non-tailnet resolvers may
+filter these answers as DNS rebinding.
 
 If the stack host is rebuilt or its tailnet IP changes, update the wildcard A record after `just init`
 updates `TAILNET_IP`. If a client resolver filters `100.64.0.0/10`, allow the domain through its

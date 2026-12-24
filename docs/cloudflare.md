@@ -36,14 +36,14 @@ Create one public wildcard record so all service hostnames resolve to the stack 
 address:
 
 1. In [Cloudflare DNS → Records](https://dash.cloudflare.com/?to=/:account/dns), add an `A` record
-   named `*` with the `TAILNET_IP` shown by `just dns`.
+   named `*` with the address returned by `tailscale ip -4` on the server.
 2. Set **Proxy status** to **DNS only** (grey cloud). Cloudflare's HTTP proxy cannot reach a
    Tailscale address.
 
 The wildcard is publicly resolvable, so hostnames are not secret. The address is in Tailscale's
 non-publicly-routable `100.64.0.0/10` range; actual access is still enforced by the tailnet and
 Traefik's tailnet-only entrypoint. Some recursive resolvers apply DNS-rebinding protection and filter
-these answers; sending `DOMAIN` queries to Cloudflare from Tailscale avoids many such filters.
+these answers.
 Tailscale documents this public-record approach in its
 [DNS guide](https://tailscale.com/docs/reference/dns-in-tailscale#public-dns-records).
 

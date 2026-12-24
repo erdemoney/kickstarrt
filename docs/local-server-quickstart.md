@@ -178,14 +178,10 @@ them; see the optional LAN access section below.
 
 Create a DNS-only wildcard record for the domain that points at the local server's Tailscale IP:
 
-```bash
-just dns
-```
-
-In the domain provider's DNS zone, set `*.DOMAIN` to the printed `TAILNET_IP` and keep the record
-DNS-only. Tailnet clients can resolve it through their usual recursive resolver; no special Tailscale
-nameserver setting is needed. If a resolver filters the Tailscale address range, see
-[Tailscale DNS troubleshooting](tailscale#service-access).
+Run `tailscale ip -4` on the server and use that address for `*.DOMAIN` in the domain provider's DNS
+zone. Keep the record DNS-only. Tailnet clients can resolve it through their usual recursive resolver;
+no special Tailscale nameserver setting is needed. If a resolver filters the Tailscale address range,
+see [Tailscale DNS troubleshooting](tailscale#service-access).
 
 Keep an explicit `pangolin.<DOMAIN>` A record pointing to the Pangolin VPS's public IP; it overrides
 the wildcard. Tailnet clients reach that dashboard through the public route, while other

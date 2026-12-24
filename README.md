@@ -95,7 +95,7 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
 curl -fsSL https://raw.githubusercontent.com/erdemoney/kickstarrt/main/scripts/bootstrap.sh | sudo bash   # git, just, docker + tailscale join; prints your tailnet SSH address
 git clone git@github.com:<you>/kickstarrt.git && cd kickstarrt
 just init             # configures detected values and prompts for required/optional secrets (re-runs reconcile drift; 'just init --force' re-prompts)
-just dns              # prints the wildcard A record and optional resolver troubleshooting (Quickstart §7)
+tailscale ip -4       # use this address for the wildcard A record (Quickstart §7)
 just up               # networks -> config dirs -> the whole stack
 ```
 
