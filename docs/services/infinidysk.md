@@ -176,9 +176,13 @@ top-level archive.
   (`.mkv`) and MPEG-TS (`.ts`) resync past small holes and fast-start or fragmented MP4 usually
   tolerates them, but **moov-at-end MP4 is fatal on any segment loss** and is not covered by the
   degraded-damage tolerance. Re-grab a Matroska source; no setting recovers it.
-- **The Usenet provider is unreachable** — check the provider settings in the InfiniDysk UI and
-  ensure the host can reach
-  `news.example.net:563` outbound. Try it from the box: `openssl s_client -connect <host>:563`.
+- **The Usenet provider cannot be resolved** — look for `Temporary failure in name resolution` in
+  the InfiniDysk logs and test `docker exec infinidysk getent ahostsv4 <provider-host>`. The media
+  stack sets explicit public DNS upstreams so container lookups do not depend on the host resolver's
+  boot timing.
+- **The Usenet provider resolves but is unreachable** — check the provider settings in the InfiniDysk
+  UI and ensure the host can reach `news.example.net:563` outbound. Try it from the box:
+  `openssl s_client -connect <host>:563`.
 
 ## Further reading
 
