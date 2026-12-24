@@ -7,9 +7,9 @@ nav_order: 2
 # Other VPS providers
 
 The stack is not tied to a specific host. Choose a VPS with at least **2 vCPU and 4 GB RAM**, a
-Debian 12 or Ubuntu LTS image, and a public IPv4 address. A reserved or static IP is preferable so
-DNS records remain stable. Confirm that the provider supports the container architectures used by
-the stack.
+Debian 12 or Ubuntu LTS image, and a public IPv4 address. Check whether the provider keeps an
+automatically assigned IP through stops and rebuilds; if not, reserve a static IP before creating
+DNS records. Confirm that the provider supports the container architectures used by the stack.
 
 Before deploying, check that you have:
 

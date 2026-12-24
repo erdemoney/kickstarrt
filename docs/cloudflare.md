@@ -65,10 +65,11 @@ use. Jellyfin accepts both `watch` and `jellyfin`; Seerr accepts both `requests`
    `seerr`), and **IPv4 address** to the VPS's public IP.
 3. Set **Proxy status** to **DNS only** (grey cloud), then save.
 
-Use a stable or reserved public IP so the record remains valid after restarts or rebuilds. These
-explicit records override the wildcard tailnet record. DNS records do not enable a router or open
-firewall ports; follow [Traefik's public access procedure](services/traefik#public-access) for the
-complete sequence.
+The VPS public IP must remain assigned for these records to keep working. If your provider does not
+keep an automatically assigned IP through stops or rebuilds, reserve a static IP before creating the
+records; otherwise, update the records if the address changes. These explicit records override the
+wildcard tailnet record. DNS records do not enable a router or open firewall ports; follow
+[Traefik's public access procedure](services/traefik#public-access) for the complete sequence.
 
 ## DNS-only media traffic
 

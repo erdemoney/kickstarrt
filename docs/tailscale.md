@@ -36,11 +36,12 @@ VPS, and any publicly enabled service points to its public ingress. The wildcard
 DNS-only; it does not make the Tailscale IP routable from the Internet. Some non-tailnet resolvers may
 filter these answers as DNS rebinding.
 
-If the stack host is rebuilt or its tailnet IP changes, update the wildcard A record after `just init`
-updates `TAILNET_IP`. If a client resolver filters `100.64.0.0/10`, allow the domain through its
-rebinding protection or add an optional restricted Tailscale nameserver for `DOMAIN` using a public
-resolver such as Cloudflare `1.1.1.1` or Google `8.8.8.8`. For local DNS cache issues, reconnect the
-client to the tailnet or flush its DNS cache. From a tailnet device, verify with
+Tailscale normally keeps a node's IP stable across restarts; no separate reservation is needed. If
+the node is deleted/recreated or its IP otherwise changes, `just init` detects the new address and
+you must update the wildcard A record. If a client resolver filters `100.64.0.0/10`, allow the domain
+through its rebinding protection or add an optional restricted Tailscale nameserver for `DOMAIN`
+using a public resolver such as Cloudflare `1.1.1.1` or Google `8.8.8.8`. For local DNS cache issues,
+reconnect the client to the tailnet or flush its DNS cache. From a tailnet device, verify with
 the operating system's resolver (`getent ahostsv4 traefik.<DOMAIN>` on Linux;
 `dscacheutil -q host -a name traefik.<DOMAIN>` on macOS). It should return `TAILNET_IP`; then open
 the dashboard URL.
