@@ -15,6 +15,7 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | Command | What it does |
 | --- | --- |
 | `just init` | Create or reconcile `.env` files and fill interactive secrets. |
+| `just deploy` | Run init, validate Compose, start every stack, pause for app first-run setup, then interactively run `just wire`. |
 | `just up` / `just down` | Start or stop every stack. `just up --dry-run` previews changes. |
 | `just update-all` / `just update <svc>` | Pull fresh images, recreate changed containers (removing orphans), then reclaim disk with `just clean`, or update one service. |
 | `just clean` | Show Docker disk usage, then non-interactively prune unused images and build cache. Volumes are preserved. |

@@ -17,6 +17,21 @@ default:
 init force="":
     python3 -m scripts.init {{ force }}
 
+# Guided first deploy: configure, validate, start stacks, pause for app setup, then wire integrations.
+deploy:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just init
+    just validate
+    just up
+    printf '\n%s\n' \
+        "The stack is running. Before wiring integrations, open the apps over the tailnet and, in order:" \
+        "  1. Create or sign in to the InfiniDysk admin account and configure its Usenet provider." \
+        "  2. Complete first-run setup for Sonarr, Radarr, Prowlarr, and Bazarr." \
+        "See docs/quickstart.md#9-set-up-the-apps and docs/services/wiring.md."
+    read -r -p "When those apps are ready, press Enter to run 'just wire' (Ctrl+C leaves the stack running): " _
+    just wire
+
 # The implementation lives in scripts/prepare.py.
 
 # Create runtime/config dirs and `acme.json` (0600); called by `just up`.
