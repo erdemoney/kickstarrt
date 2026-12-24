@@ -88,16 +88,17 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
 > **Note:** this repo is meant to be **forked** (keep the fork **private**) and cloned onto the
 > box. Get in over public SSH once, join the tailnet, and do all setup privately — public DNS
 > records and `:443` open **last**. Secrets never touch the repo; they live in git-ignored
-> `.env` files that `just init` creates. The full ordered walkthrough is the
+> `.env` files that `just deploy` creates through `init`. The full ordered walkthrough is the
 > [Quickstart](https://erdemoney.github.io/kickstarrt/quickstart).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/erdemoney/kickstarrt/main/scripts/bootstrap.sh | sudo bash   # git, just, docker + tailscale join; prints your tailnet SSH address
 git clone git@github.com:<you>/kickstarrt.git && cd kickstarrt
-just init             # configures detected values and prompts for required/optional secrets (re-runs reconcile drift; 'just init --force' re-prompts)
-just dns              # paste the printed nameserver into Tailscale (one-time; see Quickstart §7)
-just deploy           # re-runs init, validates, starts all stacks, pauses for app setup, then runs wire
+just deploy           # configures, validates, starts all stacks, pauses for app setup, then runs wire
 ```
+
+`just deploy` runs `init` itself, so there’s no need to run `just init` separately. Use the full
+Quickstart for prerequisites and the correct order for host firewall and DNS configuration.
 
 At the deploy pause, create the InfiniDysk admin account and configure its Usenet provider, then
 complete first-run setup in Sonarr, Radarr, Prowlarr, and Bazarr. Press Enter to continue; Ctrl+C
