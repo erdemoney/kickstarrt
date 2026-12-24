@@ -308,13 +308,14 @@ yourself and keep any deliberate public SSH access.
 
 ## 7. Set up tailnet DNS
 
-Create a public wildcard record that points service names at the box's Tailscale IP, then configure
-Tailscale clients to ask Cloudflare's public resolver for this domain. The DNS answers are public;
-the `100.x` address is reachable only over the tailnet. The wildcard is DNS-only, never proxied.
+Create a public wildcard record that points service names at the box's Tailscale IP. Since the record
+is public, any recursive DNS resolver can look it up; no special Tailscale nameserver is required.
+The DNS answer is public, but the `100.x` address is reachable only over the tailnet. The wildcard
+is DNS-only, never proxied.
 See [Cloudflare](cloudflare#tailnet-only-service-names) and [Tailscale](tailscale) for the details.
 
 ```bash
-just dns     # prints the wildcard A record and Tailscale nameserver settings
+just dns     # prints the wildcard A record and optional resolver troubleshooting
 ```
 
 1. In your domain provider's DNS zone, add a DNS-only `A` record named `*` pointing to the
@@ -322,17 +323,16 @@ just dns     # prints the wildcard A record and Tailscale nameserver settings
 2. Keep or add explicit records for names that should resolve elsewhere. In particular,
    `pangolin.<DOMAIN>` must point to the Pangolin VPS's public IP; public service names must point
    to their public ingress IP. Explicit records take precedence over the wildcard.
-3. In [Tailscale Admin → DNS](https://login.tailscale.com/admin/dns) → **Nameservers**, add
-   Cloudflare's `1.1.1.1` and `1.0.0.1` as custom nameservers, each restricted to your `DOMAIN`
-   (*not* the `.ts.net` name). Do not add them as global nameservers.
-4. Leave **MagicDNS** on and **"Override local DNS"** off. Save, then refresh DNS on your
+3. Leave **MagicDNS** enabled if you use it; no change to Tailscale's global DNS settings is needed
+   for this public record. Refresh DNS on your
    devices — rejoin the tailnet, or flush: `sudo dscacheutil -flushcache` (macOS),
    `sudo systemctl restart systemd-resolved` (Linux), `ipconfig /flushdns` (Windows).
 
 The DNS record can resolve before the stack boots; HTTPS works once Traefik starts after Tailscale
-assigns its IP. If a device still gets no answer, its local DNS resolver may have rebinding protection
-that filters `100.64.0.0/10`; the Tailscale-specific Cloudflare nameserver setting above should bypass
-that local resolver for `DOMAIN`.
+assigns its IP. If a device's usual resolver filters `100.64.0.0/10`, either allow the domain through
+that resolver's rebinding protection or optionally configure a restricted Tailscale nameserver for
+`DOMAIN` using a public resolver that returns the record (for example Cloudflare `1.1.1.1` or Google
+`8.8.8.8`). `just dns` prints this optional fallback.
 
 ## 8. First boot
 

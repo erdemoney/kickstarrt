@@ -39,9 +39,6 @@ address:
    named `*` with the `TAILNET_IP` shown by `just dns`.
 2. Set **Proxy status** to **DNS only** (grey cloud). Cloudflare's HTTP proxy cannot reach a
    Tailscale address.
-3. In [Tailscale Admin → DNS](https://login.tailscale.com/admin/dns) → **Nameservers**, add
-   Cloudflare's `1.1.1.1` and `1.0.0.1` as custom nameservers, each restricted to `DOMAIN`. Do not
-   add them as global nameservers.
 
 The wildcard is publicly resolvable, so hostnames are not secret. The address is in Tailscale's
 non-publicly-routable `100.64.0.0/10` range; actual access is still enforced by the tailnet and
@@ -49,6 +46,11 @@ Traefik's tailnet-only entrypoint. Some recursive resolvers apply DNS-rebinding 
 these answers; sending `DOMAIN` queries to Cloudflare from Tailscale avoids many such filters.
 Tailscale documents this public-record approach in its
 [DNS guide](https://tailscale.com/docs/reference/dns-in-tailscale#public-dns-records).
+
+No Tailscale nameserver change is normally needed: any recursive resolver can look up a public DNS
+record. If a client resolver filters the Tailscale address range, allow the domain through its
+rebinding protection or optionally add a restricted Tailscale nameserver for `DOMAIN` using a
+public resolver such as Cloudflare `1.1.1.1` or Google `8.8.8.8`.
 
 Specific records override the wildcard. Keep `pangolin.<DOMAIN>` pointed at the Pangolin VPS's
 public IP, and add explicit public-IP records for any services you intentionally publish.

@@ -18,9 +18,10 @@ VPS-only path, confirm SSH works from a tailnet device before changing the firew
 ([VPS-only Quickstart](quickstart#2-get-in-join-the-tailnet)).
 
 MagicDNS provides each tailnet device with its Tailscale name. Service names under `DOMAIN` use a
-public DNS-only wildcard A record pointing to the stack host's tailnet IP. Tailscale split DNS sends
-those queries to Cloudflare's public resolver, avoiding local DNS rebinding filters. `just dns`
-prints the record and resolver settings; see [Cloudflare](cloudflare#tailnet-only-service-names).
+public DNS-only wildcard A record pointing to the stack host's tailnet IP. Any recursive resolver can
+look up this public record; no special Tailscale nameserver setting is normally needed. `just dns`
+prints the record and optional resolver troubleshooting; see
+[Cloudflare](cloudflare#tailnet-only-service-names).
 
 ## Service access
 
@@ -36,8 +37,10 @@ to its public ingress. The wildcard record is public and DNS-only; it does not m
 routable from the Internet. Some non-tailnet resolvers may filter these answers as DNS rebinding.
 
 If the stack host is rebuilt or its tailnet IP changes, update the wildcard A record after `just init`
-updates `TAILNET_IP`; the Tailscale split nameserver remains Cloudflare. For local DNS cache issues,
-reconnect the client to the tailnet or flush its DNS cache. From a tailnet device, verify with
+updates `TAILNET_IP`. If a client resolver filters `100.64.0.0/10`, allow the domain through its
+rebinding protection or add an optional restricted Tailscale nameserver for `DOMAIN` using a public
+resolver such as Cloudflare `1.1.1.1` or Google `8.8.8.8`. For local DNS cache issues, reconnect the
+client to the tailnet or flush its DNS cache. From a tailnet device, verify with
 the operating system's resolver (`getent ahostsv4 traefik.<DOMAIN>` on Linux;
 `dscacheutil -q host -a name traefik.<DOMAIN>` on macOS). It should return `TAILNET_IP`; then open
 the dashboard URL.

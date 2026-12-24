@@ -29,7 +29,7 @@ restores, see [Backups](maintenance/backups); for GitHub automation and CI, see
 | `just validate` | Run `docker compose config -q` on every stack without writing `.env` files. |
 | `just prepare` | Create media directories, app config directories, and `acme.json` (called by `just up`; supports `--dry-run`). |
 | `just wire` | Reconcile app integrations and prepare the Beszel agent; use `--dry-run` to preview. |
-| `just dns` | Print the wildcard DNS record and Tailscale split-resolver settings (see [Tailscale](tailscale)). |
+| `just dns` | Print the wildcard DNS record and optional resolver troubleshooting (see [Tailscale](tailscale)). |
 | `just networks` | Create the shared `internal` network; supports `--dry-run`. |
 | `just public enable <svc>` / `just public disable <svc>` | Change a user-facing service's public Traefik router, without changing DNS or firewall rules. |
 | `just public status` | Show whether Jellyfin and Seerr are tailnet-only or also routed publicly. |

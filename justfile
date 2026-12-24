@@ -251,7 +251,7 @@ wire dry_run="" yes="":
 public dry_run="" action *SERVICES:
     python3 -m scripts.public {{ dry_run }} {{ action }} {{ SERVICES }}
 
-# Show the wildcard DNS record and Tailscale split-resolver settings.
+# Show the public wildcard DNS record and optional resolver troubleshooting.
 [group('Security')]
 dns:
     #!/usr/bin/env bash
@@ -259,8 +259,8 @@ dns:
     T=$(sed -n 's|^TAILNET_IP=\(.*\)|\1|p' stacks/traefik/.env | tail -n1)
     D=$(sed -n 's|^DOMAIN=\(.*\)|\1|p' stacks/traefik/.env | tail -n1)
     echo "record   : A *.$D -> $T     (DNS only; public record, do not proxy)"
-    echo "Tailscale: add 1.1.1.1 and 1.0.0.1 as nameservers restricted to $D"
-    echo "replace  : remove any old $T nameserver entry from Tailscale DNS"
+    echo "resolver : any recursive DNS resolver can look up this public record"
+    echo "if blocked: optionally use a restricted Tailscale resolver for $D (Cloudflare 1.1.1.1 or Google 8.8.8.8)"
     echo "note     : off-tailnet clients can resolve the names, but cannot route to $T"
 # Encrypted, deduplicated repo backups with restic, run in a container (nothing to
 # install). Documented backend is Cloudflare R2 (see how-to in the wiki); `.env.restic`
