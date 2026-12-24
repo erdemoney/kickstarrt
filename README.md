@@ -80,8 +80,8 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
   ([Tailscale](https://erdemoney.github.io/kickstarrt/tailscale))
 - **Automated upkeep** — Renovate opens dependency PRs and CI validates every change (compose +
   pre-commit + a full secret-history scan)
-- **One command to deploy** — `just init` fills the secrets, `just up` creates networks and
-  config dirs and starts the stack; back it all up with the built-in restic recipes
+- **One-command deploy** — `just deploy` runs init, validates Compose, starts the stacks, pauses for
+  app first-run setup, then runs interactive wiring; back it all up with the built-in restic recipes
 
 ## Quick start
 
@@ -95,12 +95,17 @@ through InfiniDysk's FUSE mount. Media stays on the provider.
 curl -fsSL https://raw.githubusercontent.com/erdemoney/kickstarrt/main/scripts/bootstrap.sh | sudo bash   # git, just, docker + tailscale join; prints your tailnet SSH address
 git clone git@github.com:<you>/kickstarrt.git && cd kickstarrt
 just init             # configures detected values and prompts for required/optional secrets (re-runs reconcile drift; 'just init --force' re-prompts)
-tailscale ip -4       # use this address for the wildcard A record (Quickstart §7)
-just up               # networks -> config dirs -> the whole stack
+just dns              # paste the printed nameserver into Tailscale (one-time; see Quickstart §7)
+just deploy           # re-runs init, validates, starts all stacks, pauses for app setup, then runs wire
 ```
 
-After creating the wildcard DNS record and waiting for it to propagate, configure your libraries and
-users in Jellyfin and Seerr ([the docs](https://erdemoney.github.io/kickstarrt/)),
+At the deploy pause, create the InfiniDysk admin account and configure its Usenet provider, then
+complete first-run setup in Sonarr, Radarr, Prowlarr, and Bazarr. Press Enter to continue; Ctrl+C
+leaves the stack running so you can finish setup and run `just wire` later. Follow the
+[Quickstart](https://erdemoney.github.io/kickstarrt/quickstart) for the full firewall, DNS, and
+first-deploy order.
+
+After setup: configure your libraries and users in Jellyfin and Seerr ([the docs](https://erdemoney.github.io/kickstarrt/)),
 then optionally enable public routers, add DNS records, and open the serving ports in your chosen firewall.
 
 Requires [Docker](https://docs.docker.com/engine/install/) and
