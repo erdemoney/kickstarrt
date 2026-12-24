@@ -97,8 +97,8 @@ git clone git@github.com:<you>/kickstarrt.git && cd kickstarrt
 just deploy           # configures, validates, starts all stacks, pauses for app setup, then runs wire
 ```
 
-`just deploy` runs `init` itself, so there’s no need to run `just init` separately. Use the full
-Quickstart for prerequisites and the correct order for host firewall and DNS configuration.
+Use the full Quickstart for prerequisites and the correct order for host firewall and DNS
+configuration.
 
 At the deploy pause, create the InfiniDysk admin account and configure its Usenet provider, then
 complete first-run setup in Sonarr, Radarr, Prowlarr, and Bazarr. Press Enter to continue; Ctrl+C
