@@ -672,51 +672,6 @@ def arr_skip_free_space_check_change(
     )
 
 
-def sonarr_unknown_quality_change(http: DockerHTTP, key: str) -> Change | None:
-    """Keep Sonarr's "Unknown" quality sizes within this stack's size cap.
-
-    TRaSH quality-size resources cover every real quality but omit "Unknown",
-    and recyclarr only manages qualities present in the guide (overriding one
-    that is absent is a hard config error), so Unknown keeps Sonarr's shipped
-    default max of 199.9 MB/min. Sonarr checks a season pack against the combined
-    runtime of its episodes. Set Unknown's preferred and maximum sizes to the
-    same 450 MB/min cap configured for the managed qualities; daily Recyclarr
-    sync leaves this unmanaged quality alone.
-    """
-    desired = {"minSize": 5.0, "preferredSize": 450.0, "maxSize": 450.0}
-    endpoint = "http://sonarr:8989/api/v3/qualitydefinition"
-    current = http.request("sonarr", "GET", endpoint, key)
-    items = current if isinstance(current, list) else []
-    unknown = next(
-        (
-            item
-            for item in items
-            if (item.get("quality") or {}).get("name") == "Unknown"
-        ),
-        None,
-    )
-    if not unknown:
-        return None
-
-    payload = json.loads(json.dumps(unknown))
-    changed = []
-    for name, value in desired.items():
-        old = unknown.get(name)
-        if old is None or abs(float(old) - value) > 1e-9:
-            changed.append(f"{name}: {old} -> {value}")
-            payload[name] = value
-    if not changed:
-        return None
-    return Change(
-        "sonarr",
-        "set Unknown quality sizes to the guide convention",
-        changed,
-        lambda: http.request(
-            "sonarr", "PUT", f"{endpoint}/{unknown['id']}", key, payload
-        ),
-    )
-
-
 def prowlarr_change(
     http: DockerHTTP, token: str, keys: dict[str, str]
 ) -> Change | None:
@@ -2361,9 +2316,6 @@ def run_wire(
             skip_free_space = arr_skip_free_space_check_change(http, app, keys[app])
             if skip_free_space:
                 changes.append(skip_free_space)
-        unknown_quality = sonarr_unknown_quality_change(http, keys["sonarr"])
-        if unknown_quality:
-            changes.append(unknown_quality)
         for change in (
             prowlarr_change(http, keys["prowlarr"], keys),
             bazarr_change(config_dir, http, keys),
