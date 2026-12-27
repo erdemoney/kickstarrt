@@ -106,7 +106,7 @@ services:
       retries: 3
 
   maintainerr:
-    image: ghcr.io/maintainerr/maintainerr:3.34.0
+    image: ghcr.io/maintainerr/maintainerr:3.35.0
     container_name: maintainerr
     <<: *unprivileged
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
@@ -213,7 +213,7 @@ services:
       start_period: 30s
 
   recyclarr:
-    image: ghcr.io/recyclarr/recyclarr:9.2.0
+    image: ghcr.io/recyclarr/recyclarr:9.3.0
     container_name: recyclarr
     <<: *unprivileged
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
@@ -271,7 +271,7 @@ services:
       start_period: 30s
 
   infinidysk:
-    image: ghcr.io/infinidysk/infinidysk-next:v2.3.0
+    image: ghcr.io/infinidysk/infinidysk-next:v2.4.0
     container_name: infinidysk
     <<: *base
     security_opt:
