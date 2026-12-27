@@ -86,9 +86,8 @@ sonarr:
           enabled: true # this file owns the profile: unmanaged CF scores reset to 0
         quality_sort: top
         # best ... worst. The ceiling is 2160p Remux (4K upgrades are chased),
-        # and the ladder runs down to SDTV, with Unknown last as a catch-all
-        # for releases Sonarr cannot classify. DVD sits below WEB 480p and
-        # above SDTV as a low-tier fallback for older content. Once a low-tier
+        # and the ladder runs down to SDTV. DVD sits below WEB 480p and above
+        # SDTV as a low-tier fallback for older content. Once a low-tier
         # release lands, Sonarr keeps upgrading it toward the ceiling for free
         # over Usenet. The junk tiers below stay listed (disabled) so their
         # sort order and cutoff behavior stay deterministic.
@@ -117,7 +116,6 @@ sonarr:
             enabled: false
           - name: Raw-HD
             enabled: false
-          - name: Unknown
 
       - name: Direct Play (Anime)
         upgrade:
@@ -132,9 +130,8 @@ sonarr:
           enabled: true # this file owns the profile: unmanaged CF scores reset to 0
         quality_sort: top
         # best ... worst (TRaSH anime order). The main ladder includes DVD
-        # below WEB 480p and above SDTV; Unknown is enabled last as a catch-all
-        # for releases Sonarr cannot classify. Other unsupported qualities
-        # stay listed (disabled) for a deterministic sort order. Qualities are
+        # below WEB 480p and above SDTV. Other unsupported qualities stay
+        # listed (disabled) for a deterministic sort order. Qualities are
         # merged per the TRaSH guide so scoring works: Bluray-1080p Remux with
         # Bluray-1080p in one tier, and HDTV-1080p/HDTV-720p folded into the WEB
         # tiers (anime WEB/HDRip releases often mislabel themselves HDTV).
@@ -161,7 +158,6 @@ sonarr:
             enabled: false
           - name: Raw-HD
             enabled: false
-          - name: Unknown
 
     custom_formats:
       # --- release-group quality tiers (TRaSH Guide scores) ---

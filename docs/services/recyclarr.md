@@ -66,12 +66,12 @@ it encounters during a search.
 
 The quality ladders are completion-first: they run down to **SDTV** (Sonarr) / **DVD-R** (Radarr),
 so a monitored missing episode or movie is *always* grabbable instead of staying empty while waiting
-for a 4K release. Both Sonarr profiles also enable **Unknown** below SDTV as their final catch-all
-quality for releases Sonarr cannot classify. In both Sonarr profiles, DVD ranks below WEB 480p and
-above SDTV. This makes it a low-tier fallback for older DVD-only content and preferable to generic
-SDTV releases. Once a low-tier landing fills the gap, subsequent searches upgrade it toward the
-profile ceiling for free over Usenet. The `until_quality` ceilings are untouched, so 4K is still
-chased - just never allowed to leave a gap behind.
+for a 4K release. **Unknown** quality is excluded from all shipped Sonarr and Radarr profiles. In
+both Sonarr profiles, DVD ranks below WEB 480p and above SDTV. This makes it a low-tier fallback for
+older DVD-only content and preferable to generic SDTV releases. Once a low-tier landing fills the
+gap, subsequent searches upgrade it toward the profile ceiling for free over Usenet. The
+`until_quality` ceilings are untouched, so 4K is still chased - just never allowed to leave a gap
+behind.
 
 Sonarr's season packs carry a large preference bonus (`+5000`) so a grabbable pack always beats
 scattered individual-episode grabs. Note this cannot override Sonarr's built-in all-or-nothing pack
@@ -92,8 +92,6 @@ same playback policy:
   These language signals come from release metadata; they do not verify the media's actual audio
   tracks. With the `1`-point minimum upgrade step, these preferences can trigger score-based
   upgrades when a qualifying release is found.
-- **Unknown** is the final fallback for releases Sonarr cannot classify; subsequent searches can
-  still upgrade them toward the profile ceiling.
 - Raw, anime-specific LQ-group, dubs-only, and French-only releases are rejected for this household.
   Generic LQ-group matches receive the small penalty above, not a hard rejection.
 
