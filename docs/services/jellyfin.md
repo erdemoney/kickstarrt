@@ -92,13 +92,10 @@ if the provider traffic, CPU/I/O load, and config-volume space are acceptable.
 
 ## Intro skipping
 
-The [TheIntroDB Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin) is the configured
-media-segment provider. Its coverage depends on entries in TheIntroDB's catalogue.
-
-Intro Skipper is not enabled because its FFmpeg/Chromaprint analysis would read media through FUSE,
-creating unnecessary Usenet traffic and storing analysis data on Jellyfin's persistent config volume.
-TheIntroDB provides intro markers without that local analysis overhead; this is a resource-use choice,
-not a known compatibility limitation.
+The [TheIntroDB plugin](https://github.com/TheIntroDB/jellyfin-plugin) provides intro markers; coverage
+depends on its catalogue. The [Intro Skipper plugin](https://github.com/intro-skipper/intro-skipper)
+is not enabled. Its local FFmpeg/Chromaprint analysis adds Usenet traffic and stores data on Jellyfin's
+persistent config volume.
 
 ## Troubleshooting
 
