@@ -9,10 +9,17 @@ Use **Seerr** to find and request movies and shows. Use **Jellyfin** to watch th
 
 Your administrator will provide the links and login details for both services:
 
-- **Seerr:** `https://requests.<DOMAIN>`
-- **Jellyfin:** `https://watch.<DOMAIN>`
+- **Seerr:** <a data-domain-service="requests"><code>https://requests.&lt;DOMAIN&gt;</code></a>
+- **Jellyfin:** <a data-domain-service="watch"><code>https://watch.&lt;DOMAIN&gt;</code></a>
 
-The service-name links `https://seerr.<DOMAIN>` and `https://jellyfin.<DOMAIN>` also work.
+The service-name links <a data-domain-service="seerr"><code>https://seerr.&lt;DOMAIN&gt;</code></a> and
+<a data-domain-service="jellyfin"><code>https://jellyfin.&lt;DOMAIN&gt;</code></a> also work.
+
+<blockquote data-domain-admin-note>
+<p><strong>For administrators:</strong> Before sharing this guide, append
+<code>?domain=example.com</code> to its URL, replacing <code>example.com</code> with your base domain
+(without <code>https://</code>). The service links above will then be filled in and clickable.</p>
+</blockquote>
 
 You can use either service in a web browser, or install a compatible app on your device.
 
@@ -44,10 +51,6 @@ Requests can take a few minutes to become available. Once a request is ready, it
 Jellyfin. If a title is already available, Seerr will show that instead of asking you to request
 it again.
 
-On iPhone, you can also use [Pocket for Seerr](https://apps.apple.com/us/app/pocket-for-seerr/id6746105104),
-a third-party app for browsing, requesting, and tracking titles. Connect it to the Seerr address
-and account provided by your administrator. You can always use Seerr in a web browser instead.
-
 ## Watch something
 
 1. Open Jellyfin and choose a library, or search for a title.
@@ -70,6 +73,10 @@ Recommended clients:
 - **Other devices, or if you want a free app:** [Moonfin](https://moonfin.io/), a free client available
   across many platforms. Moonfin is also an option on Apple devices.
 
+Both JellySee and Moonfin can connect to Seerr, so you can browse and request titles in either app.
+Use the Seerr address and account provided by your administrator. You can also use Seerr in a web
+browser.
+
 If neither fits your device, try an official Jellyfin app, Samsung's Tizen app, or Kodi with the
 Jellyfin add-on. Availability varies by device and app store; see the
 [Jellyfin clients page](https://jellyfin.org/downloads/clients/) for more options. When an app asks
@@ -84,3 +91,24 @@ for the server address, use the Jellyfin link provided by your administrator.
 
 When reporting a problem, include the title, the device and app you are using, and any error message
 shown on screen.
+
+<script>
+  (() => {
+    const params = new URLSearchParams(window.location.search);
+    const domain = params.get("domain");
+    const validDomain =
+      /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i;
+
+    if (params.has("domain")) {
+      document.querySelector("[data-domain-admin-note]").hidden = true;
+    }
+
+    if (!domain || !validDomain.test(domain)) return;
+
+    document.querySelectorAll("[data-domain-service]").forEach((link) => {
+      const url = `https://${link.dataset.domainService}.${domain}`;
+      link.href = url;
+      link.querySelector("code").textContent = url;
+    });
+  })();
+</script>
