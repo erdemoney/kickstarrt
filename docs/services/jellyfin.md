@@ -92,10 +92,11 @@ if the provider traffic, CPU/I/O load, and config-volume space are acceptable.
 
 ## Intro skipping
 
-The [TheIntroDB Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin) is used here for intro
-markers from its catalogue. The separate [Intro Skipper plugin](https://github.com/intro-skipper/intro-skipper)
-is not used: its FFmpeg/Chromaprint analysis reads media through FUSE, adding Usenet traffic and
-storing analysis data on Jellyfin's persistent config volume.
+The [Intro Skipper plugin](https://github.com/intro-skipper/intro-skipper) is not recommended here
+because its FFmpeg/Chromaprint analysis would read media through FUSE, creating unnecessary Usenet
+traffic and storing analysis data on Jellyfin's persistent config volume. TheIntroDB provides intro
+markers without that local analysis overhead; this is a resource-use choice, not a known compatibility
+limitation.
 
 ## Troubleshooting
 
