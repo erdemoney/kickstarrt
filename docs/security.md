@@ -31,7 +31,8 @@ The connector does not publish home-router ports or route the home LAN. Install 
 Pangolin edge; the `pangolin-helper` wrapper enables it by default. This is required for the
 local-server deployment because the local Traefik/CrowdSec stack cannot block requests before they
 reach Pangolin. The local stack continues to protect private/tailnet access and optional direct LAN
-access. See the [Pangolin setup guide](local-server-quickstart#1-install-pangolin-on-the-vps).
+access. See the
+[Pangolin setup guide](local-server-quickstart#5-optional-add-public-access-with-pangolin).
 
 ## What protects incoming traffic
 

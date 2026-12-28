@@ -19,7 +19,7 @@ Before deploying, check that you have:
 - A way to open inbound TCP ports `80` and `443` when you deliberately publish services. For the
   Pangolin local-server deployment, also allow UDP `51820` for the Newt site tunnel; UDP `21820`
   is only needed if you enable Pangolin Client Relay. See the
-  [Local-server Quickstart](../local-server-quickstart#1-install-pangolin-on-the-vps).
+  [Local-server Quickstart](../local-server-quickstart#5-optional-add-public-access-with-pangolin).
 
 If the provider maps a public address to a private VPS address, Traefik binds to the local address
 while Cloudflare records use the public address; the
