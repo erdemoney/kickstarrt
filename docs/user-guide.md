@@ -15,9 +15,11 @@ Your administrator will provide the links and login details for both services:
 The service-name links <a data-domain-service="seerr"><code>https://seerr.&lt;DOMAIN&gt;</code></a> and
 <a data-domain-service="jellyfin"><code>https://jellyfin.&lt;DOMAIN&gt;</code></a> also work.
 
-> **For administrators:** Before sharing this guide, append `?domain=example.com` to its URL,
-> replacing `example.com` with your base domain (without `https://`). The service links above will
-> then be filled in and clickable.
+<blockquote data-domain-admin-note>
+<p><strong>For administrators:</strong> Before sharing this guide, append
+<code>?domain=example.com</code> to its URL, replacing <code>example.com</code> with your base domain
+(without <code>https://</code>). The service links above will then be filled in and clickable.</p>
+</blockquote>
 
 You can use either service in a web browser, or install a compatible app on your device.
 
@@ -92,9 +94,14 @@ shown on screen.
 
 <script>
   (() => {
-    const domain = new URLSearchParams(window.location.search).get("domain");
+    const params = new URLSearchParams(window.location.search);
+    const domain = params.get("domain");
     const validDomain =
       /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i;
+
+    if (params.has("domain")) {
+      document.querySelector("[data-domain-admin-note]").hidden = true;
+    }
 
     if (!domain || !validDomain.test(domain)) return;
 
