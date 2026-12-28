@@ -106,7 +106,7 @@ services:
       retries: 3
 
   maintainerr:
-    image: ghcr.io/maintainerr/maintainerr:3.35.0
+    image: ghcr.io/maintainerr/maintainerr:3.36.0
     container_name: maintainerr
     <<: *unprivileged
     user: ${ENV_PUID:-1000}:${ENV_PGID:-1000}
