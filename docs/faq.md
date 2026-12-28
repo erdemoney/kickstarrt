@@ -93,8 +93,8 @@ A STRM is a text pointer, not a local media file. Jellyfin treats it as a shortc
 the remote target during a normal library scan, so duration and stream information are unavailable
 until playback. FFmpeg can open the URL for playback, but file-based features such as chapter-image
 and Trickplay extraction cannot process it as a local file. Symlinks expose the FUSE target to
-Jellyfin as a `File`; neither strategy stores the media on the VPS. TheIntroDB is used here instead
-of local Intro Skipper analysis.
+Jellyfin as a `File`, allowing FFmpeg-based features to process it correctly. Neither strategy stores
+the media on the VPS.
 
 With STRM inputs, Jellyfin can retain Remux HLS segments in `/transcode` as the client watches them.
 FUSE symlinks expose a `File` input, allowing Jellyfin to clean segments during playback. The
