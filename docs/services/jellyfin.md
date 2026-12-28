@@ -95,10 +95,10 @@ if the provider traffic, CPU/I/O load, and config-volume space are acceptable.
 The [TheIntroDB Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin) is the configured
 media-segment provider. Its coverage depends on entries in TheIntroDB's catalogue.
 
-The standard Intro Skipper plugin is not installed. The earlier STRM-based setup exposed media as
-HTTP inputs; the current symlinks expose FUSE-backed file paths instead. Intro Skipper compatibility
-has not been validated here. Its FFmpeg/Chromaprint analysis can read media through FUSE, so test a
-single season and monitor provider traffic before enabling broad analysis or scheduled scans.
+Intro Skipper is not enabled because its FFmpeg/Chromaprint analysis would read media through FUSE,
+creating unnecessary Usenet traffic and storing analysis data on Jellyfin's persistent config volume.
+TheIntroDB provides intro markers without that local analysis overhead; this is a resource-use choice,
+not a known compatibility limitation.
 
 ## Troubleshooting
 
