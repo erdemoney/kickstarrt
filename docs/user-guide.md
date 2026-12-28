@@ -15,6 +15,10 @@ Your administrator will provide the links and login details for both services:
 The service-name links <a data-domain-service="seerr"><code>https://seerr.&lt;DOMAIN&gt;</code></a> and
 <a data-domain-service="jellyfin"><code>https://jellyfin.&lt;DOMAIN&gt;</code></a> also work.
 
+> **For administrators:** Before sharing this guide, append `?domain=example.com` to its URL,
+> replacing `example.com` with your base domain (without `https://`). The service links above will
+> then be filled in and clickable.
+
 You can use either service in a web browser, or install a compatible app on your device.
 
 Your administrator may provide an initial password. Keep it unless they ask you to change it. If you
