@@ -23,8 +23,6 @@ Compose also binds `/sys/devices/virtual/bdi` read-write so InfiniDysk can apply
 setting. This is a narrowly scoped sysfs bind; it assumes rootful Docker. Rootless Docker may not be
 able to write host-owned tuning files, even with this bind.
 
-The 1.x admin login and settings were imported. The provider is configured in the InfiniDysk UI.
-
 ## Configuration
 
 | Setting | Value | Why |
@@ -36,7 +34,7 @@ The 1.x admin login and settings were imported. The provider is configured in th
 | `imports.library_dirs` | `/mnt/media/library` | library tree health checks walk |
 | `network.public_url` | `http://infinidysk:3000` | reachable from Jellyfin and the Arrs |
 | `health.import_check_percent` | `100` | retain complete article checks before imports |
-| `health.check_percent` | `100` | retain the 1.x `complete` routine health-check depth |
+| `health.check_percent` | `100` | check all articles during routine health checks |
 | `performance.disk_cache_enabled` | off (default) | disk caching is not enabled; the in-memory cache remains enabled |
 | `performance.fuse_max_readahead_kb` | selected by the Performance preset | larger read-ahead windows can improve sequential playback; the sysfs bind lets InfiniDysk apply the setting |
 | `mount.dir` | `/mnt/infinidysk/mount` | shared FUSE mount path |
@@ -94,8 +92,8 @@ the FUSE mount to Jellyfin and the Arrs without host-published ports.
 
 ## Import strategy
 
-Compose locks `imports.strategy` to `symlinks` with `INFINIDYSK__IMPORTS__STRATEGY`. This keeps new
-imports in the same form as the converted library; do not override the strategy in InfiniDysk's
+Compose locks `imports.strategy` to `symlinks` with `INFINIDYSK__IMPORTS__STRATEGY`. This keeps all
+imports in the same form; do not override the strategy in InfiniDysk's
 settings UI. Every library symlink resolves through the FUSE mount, so keep that mount available at
 the same container path in Jellyfin, Sonarr, Radarr, and Bazarr.
 
@@ -113,8 +111,7 @@ InfiniDysk rejects a release, that failure is the signal the Arr uses to search 
 ### Automatic queue management
 
 V2's built-in queue management handles known failed-import cases. `just wire` enables it while
-registering the two Arr instances. V1's per-message `QueueRules` are not a V2 setting; do not put
-the old JSON back into Compose. Review and manage any held queue items from the InfiniDysk UI.
+registering the two Arr instances. Review and manage any held queue items from the InfiniDysk UI.
 
 ## Provider data usage
 
@@ -138,14 +135,10 @@ recent repeats, but it does not persist across restarts; disk caching is disable
 
 ## Health and the database
 
-The health worker checks the organized library and records missing or degraded articles. The
-configuration retains complete health and import checks; inspect the Health and Arr pages
-for files that need attention. Legacy repair candidates imported from 1.x remain listed until they
-are verified or dismissed.
+The health worker checks the organized library and records missing or degraded articles. Complete
+health and import checks are enabled; inspect the Health and Arr pages for files that need attention.
 
-The active database and settings live in `data/infinidysk` and are included in Restic. The upgrade
-leftovers scan identified and removed the imported V1 database files and blobs after playback
-validation.
+The database and settings live in `data/infinidysk` and are included in Restic.
 
 ## Archives
 
@@ -162,10 +155,6 @@ top-level archive.
 
 ## Troubleshooting
 
-- **Container starts but is unhealthy during the 1.x import** — the V2 health endpoint reports
-  `import: pending` while migration runs. Check
-  `docker compose -f stacks/media-server/compose.yaml logs --tail=100 infinidysk`; large imports
-  can exceed the image's 10-minute startup grace period.
 - **The Arr download client test fails** — check `INFINIDYSK_API_KEY` against the V2
   `sab.api_key`, and check `just wire` can reach the V2 admin API using
   `INFINIDYSK_ADMIN_API_KEY`.

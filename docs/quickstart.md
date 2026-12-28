@@ -373,9 +373,8 @@ Everything is reachable by name over the tailnet and **nothing is public yet** �
 window to do first-run setup, while no app can be reached by strangers. The order matters:
 InfiniDysk first, because the \*arrs download through it.
 
-1. **InfiniDysk** — sign in at `https://infinidysk.<DOMAIN>` with the imported admin account (or
-   create one on a fresh install), then configure the Usenet provider in Settings. Imports use
-   FUSE-backed symlinks → [InfiniDysk](services/infinidysk).
+1. **InfiniDysk** — sign in at `https://infinidysk.<DOMAIN>` and configure the Usenet provider in
+   Settings. Imports use FUSE-backed symlinks → [InfiniDysk](services/infinidysk).
 2. **\*arrs** — complete their first-run setup at the `just deploy` pause. Press Enter to continue;
    deploy runs `just wire`, which provisions root folders and the InfiniDysk download clients,
    Prowlarr sync, Bazarr connections, Recyclarr's API secrets, and the Sonarr/Radarr → Jellyfin scan
