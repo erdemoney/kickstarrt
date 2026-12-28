@@ -5,43 +5,161 @@ nav_order: 3
 
 # Local-server Quickstart
 
-This deployment keeps the media stack on a local server and uses Pangolin on a public VPS for
-internet access. Administrators use Tailscale by default; an optional LAN-only route is covered at
-the end of this guide:
+This guide configures the media stack on a server at home. Private access works without Pangolin:
+administrators can reach the apps over Tailscale, and you can optionally enable direct access from
+your home network. Pangolin is an optional final step for making Jellyfin and Seerr available to
+people outside your home network and tailnet.
 
 ```text
-Users → Pangolin VPS → outbound Newt tunnel → Jellyfin / Seerr at home
-Admins → Tailscale → local Traefik → private app panels
+Admins away    → Tailscale → local Traefik → private app panels
+Optional: Admins at home → home network → local Traefik → private app panels
+Optional: Internet users → Pangolin VPS → outbound Newt tunnel → Jellyfin / Seerr at home
 ```
 
-Users open normal public URLs; they do not need to join your tailnet. The home router needs no
-inbound port forwards. This is an alternative to the [VPS-only deployment](quickstart), not a
-second public ingress on the same VPS: Pangolin's Traefik needs the VPS's ports `80` and `443`.
+Without Pangolin, no public VPS or home-router port forwarding is needed, and the apps are not
+available to people outside your home network or tailnet. Tailscale gives administrators private
+remote access when they are away from home. This deployment is an alternative to the
+[VPS-only deployment](quickstart).
 
 ## Before you start
 
-Before you start, have:
+Have the following ready:
 
 - **A local server** — always-on Debian or Ubuntu with enough storage and CPU/GPU for your media
   workload.
-- **A public VPS** — Pangolin runs here; it needs a public IP and configurable firewall.
-- **A domain you control** — hosted on Cloudflare. Public media records must be DNS-only; do not
-  proxy video traffic through Cloudflare.
-- **A Cloudflare account** — with a DNS API token for the local Traefik wildcard certificate.
-  Cloudflare R2 is an optional backup destination.
-- **A Tailscale account** — for private administration. Only administrators need Tailscale; viewers
-  do not.
+- **A domain you control** — hosted on Cloudflare. The local Traefik wildcard certificate uses a
+  Cloudflare DNS API token. Cloudflare R2 is an optional backup destination.
+- **A Tailscale account** — for private administration. Only administrators need Tailscale.
 - **A GitHub account** and private fork of this repository, as described in the
   [VPS-only Quickstart](quickstart#4-fork-and-clone-the-repository).
 - **A workstation** with a browser on the tailnet for private app administration.
 
-Use `pangolin.<DOMAIN>` for the Pangolin dashboard hostname. An explicit DNS record points it to
-the VPS's public IP; the wildcard record points other names under `DOMAIN` to the local server.
+You do not need a public VPS to complete the local-server setup. The optional Pangolin section at
+the end lists its additional requirements.
 
-## 1. Install Pangolin on the VPS
+Choose the access you need:
 
-First point the Pangolin dashboard hostname to the VPS public IP with a DNS-only A record. Permit
-these inbound ports at the VPS firewall:
+- **Tailscale only:** follow steps 1–3. Administrators can connect from home or remotely using
+  Tailscale.
+- **Home network and Tailscale:** also follow step 4 to let trusted home devices connect without
+  Tailscale.
+- **Public Internet access:** complete step 5 after the local server and apps are configured.
+
+## 1. Prepare the local server
+
+If the server does not already have the required tools, run the repository bootstrap script. It
+installs Tailscale, Git, `just`, Docker Compose, and joins the server to your tailnet:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/erdemoney/kickstarrt/main/scripts/bootstrap.sh | sudo bash
+```
+
+Approve the Tailscale node when prompted. If Tailscale is already installed and connected, the
+script leaves the existing membership in place. Log in again after Docker adds your user to its
+group, then verify `docker run --rm hello-world`.
+
+Clone your private fork over SSH onto the local server and enter the checkout:
+
+```bash
+mkdir -p ~/docker
+git clone git@github.com:YOUR-USERNAME/kickstarrt.git ~/docker/kickstarrt
+cd ~/docker/kickstarrt
+```
+
+Replace `YOUR-USERNAME` with your GitHub username.
+
+Set the host timezone as described in the
+[VPS-only Quickstart](quickstart#set-the-host-time-zone) so systemd timers follow your intended
+wall-clock time. Containers use `TIMEZONE` passed as `TZ`, not a host timezone mount; `just init`
+defaults it from the host.
+
+Initialize the stack:
+
+```bash
+just init
+```
+
+Enter the Cloudflare DNS token when prompted; local Traefik uses it for HTTPS certificates. At the
+end, `just init` asks whether to enable Pangolin's Newt adapter. Answer **no** for now. You can
+complete the local setup without Pangolin and enable Newt later if you decide you want public access.
+Init detects the local Tailscale address, configures the service domain, creates the private stack
+`.env` files, and detects `PUBLIC_BIND` from the default route. The app routers remain tailnet-only
+unless you explicitly enable them for LAN access below.
+
+## 2. Point private administration at the local server
+
+Create a DNS-only wildcard record for the domain that points at the local server's Tailscale IP.
+Run `tailscale ip -4` on the server and use that address for `*.DOMAIN` in your domain provider's
+DNS zone. Keep the record DNS-only. Tailnet clients can resolve it through their usual recursive
+resolver; no special Tailscale nameserver setting is needed. If a resolver filters the Tailscale
+address range, see [Tailscale DNS troubleshooting](tailscale#service-access).
+
+This private route lets administrators access the app panels from devices on the tailnet, including
+when away from home. It does not expose the apps to the public Internet.
+
+## 3. Start and configure the stack
+
+Start the local services and check their health:
+
+```bash
+just up
+just health
+```
+
+Use the [VPS-only Quickstart app setup](quickstart#9-set-up-the-apps) to configure InfiniDysk, the
+Arr apps, Jellyfin, Seerr, indexers, and Maintainerr. They are initially available to administrators
+over Tailscale only. Set up encrypted backups using the
+[backup guide](maintenance/backups).
+
+## 4. Optional: Enable direct home-network access
+
+By default, the app routers are available only over Tailscale. If you also want devices on your
+trusted home network to access Jellyfin and Seerr without joining Tailscale, configure direct LAN
+access. This is still private access; do not forward ports from your home router.
+
+1. Give the local server a stable, private LAN IPv4 address (for example, with a DHCP reservation).
+2. Check that `PUBLIC_BIND` in `stacks/traefik/.env` is set to that LAN address, such as
+   `192.168.1.20`. If it is different, update it; do not use `0.0.0.0` or a public address. Apply
+   the port binding:
+
+   ```bash
+   just up
+   ```
+
+3. Enable the Jellyfin and Seerr routers on local Traefik:
+
+   ```bash
+   just public enable jellyfin seerr
+   ```
+
+   This enables the `https` and `https-tailnet` entrypoints for those apps. Despite the command's
+   “public” name, the `https` listener is bound only to the LAN address you configured.
+4. Configure your LAN DNS resolver (such as your router or Pi-hole) with local overrides mapping
+   `watch.<DOMAIN>` and `requests.<DOMAIN>` to the server's LAN address. Keep the wildcard record
+   pointing to the server's Tailscale IP for tailnet clients.
+5. If a host firewall is enabled, allow TCP `80` and `443` only from your trusted LAN subnet; Docker
+   published ports may need Docker-aware firewall rules. See the
+   [VPS-only Quickstart's UFW notes](quickstart#6-choose-the-firewall-model) and adapt the source
+   range. Do not add home-router port forwards.
+
+Test the LAN URLs from a device that is not connected to Tailscale. Keep Jellyfin and Seerr
+authentication enabled; LAN reachability is not a substitute for application authentication.
+If you later add Pangolin, these LAN DNS overrides also keep home playback local; without them,
+devices using the public `watch.<DOMAIN>` or `requests.<DOMAIN>` records will reach the VPS and use
+your home's upload and download bandwidth for video.
+
+## 5. Optional: Add public access with Pangolin
+
+Skip this section if access over your home network and/or Tailscale is all you need. Pangolin is
+only needed if you want Jellyfin or Seerr reachable by people who are not on your home network or
+tailnet. It runs on a separate public VPS and sends traffic to the local server over an outbound
+Newt tunnel; no inbound home-router port forwarding is required.
+
+### Install Pangolin on a public VPS
+
+For Pangolin, you also need a **public VPS** with a public IP and configurable firewall. Use
+`pangolin.<DOMAIN>` for its dashboard hostname, with a DNS-only A record pointing to the VPS.
+Permit these inbound ports at the VPS firewall:
 
 | Port | Purpose |
 | --- | --- |
@@ -82,13 +200,73 @@ stack cannot protect Pangolin's public ingress.
 
 The wrapper accepts `--domain`, `--dashboard-domain`, and `--email` to supply values without the
 initial prompts. `--upstream` delegates to Pangolin's normal installer without project defaults.
-See `sudo pangolin-helper --help` and Pangolin's [Quick Install](https://docs.pangolin.net/self-host/quick-install)
-for details.
+See `sudo pangolin-helper --help` and Pangolin's
+[Quick Install](https://docs.pangolin.net/self-host/quick-install) for details.
 
 Complete Pangolin's initial admin setup at the URL printed by the installer. If you need the
 one-time setup token again, run `sudo docker compose logs pangolin` from Pangolin's install
 directory. Keep its generated Compose files and configuration there (typically `/opt/pangolin`);
 this repository only configures the local Newt connector.
+
+### Connect the local server to Pangolin
+
+In the Pangolin dashboard, create a site and copy its site ID and secret. On the local server, run
+`just init` again and choose yes when asked whether to enable Pangolin's Newt adapter. Init derives
+the endpoint as `https://pangolin.<DOMAIN>` and prompts for the site ID and secret; the secret is
+entered without echo. The values are stored in the ignored `stacks/media-server/.env` file:
+
+```dotenv
+COMPOSE_PROFILES=pangolin
+PANGOLIN_ENDPOINT=https://pangolin.<DOMAIN>
+NEWT_ID=<site-id>
+NEWT_SECRET=<site-secret>
+```
+
+Keep this file private; it is ignored by Git. The `pangolin` profile starts Newt on the existing
+`internal` Docker network shared with the stack's services. Configure Pangolin resources only for
+Jellyfin and Seerr; Newt can reach other services on that network, so keep admin apps private through
+Pangolin configuration and their own authentication. Do not use host networking or configure
+Pangolin resources for home-LAN subnets.
+
+Start Newt and verify the connection:
+
+```bash
+just up
+just logs-svc newt
+just health
+```
+
+Newt establishes outbound connections to Pangolin over TCP 443 and UDP 51820. No inbound port
+forwarding is needed at home. See the [Pangolin connector notes](services/pangolin) for network and
+authentication details.
+
+### Publish Jellyfin and Seerr
+
+Create two HTTP(S) resources in Pangolin and set their targets to:
+
+| Resource | Target |
+| --- | --- |
+| Jellyfin | `http://jellyfin:8096` |
+| Seerr | `http://seerr:5055` |
+
+For **each public resource**, verify that SSL is enabled in Pangolin. With SSL enabled, Pangolin
+serves the resource over HTTPS and redirects HTTP requests to HTTPS; if it is disabled, the resource
+may be available over plain HTTP. This setting is separate from the internal target URLs above,
+which remain HTTP over the Newt tunnel. It applies to resources published through Pangolin, not
+services kept internal.
+
+Add DNS-only A records for the public Jellyfin and Seerr hostnames, pointing them to the Pangolin
+VPS (for example, `watch.<DOMAIN>` and `requests.<DOMAIN>`). For this Internet ingress path, leave
+the local Traefik public routers disabled and do not forward ports from your home router.
+
+Keep Jellyfin and Seerr authentication enabled. Pangolin's default SSO may not work with native
+Jellyfin TV/mobile clients; test those clients and configure the Jellyfin resource's Pangolin auth
+policy accordingly.
+
+On tailnet devices, the wildcard record resolves the default app hostnames (such as
+`jellyfin.<DOMAIN>` and `seerr.<DOMAIN>`) directly to the local server. That is a private route to
+local Traefik. The public hostnames you pointed at Pangolin resolve to the VPS; test that public
+route from a device that is **not** on your tailnet, including actual playback.
 
 ### Update and back up Pangolin
 
@@ -130,169 +308,5 @@ database, rather than pairing an older image with a database already migrated by
 Pangolin's CrowdSec integration is documented as a community guide. Enabling it also turns on
 Traefik access logging for CrowdSec; see Pangolin's
 [CrowdSec guide](https://docs.pangolin.net/self-host/community-guides/crowdsec) for setup and log
-rotation details.
-
-## 2. Prepare the local server
-
-If the server does not already have the required tools, run the repository bootstrap script. It
-installs Tailscale, Git, `just`, Docker Compose, and joins the server to your tailnet:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/erdemoney/kickstarrt/main/scripts/bootstrap.sh | sudo bash
-```
-
-Approve the Tailscale node when prompted. If Tailscale is already installed and connected, the
-script leaves the existing membership in place. Log in again after Docker adds your user to its
-group, then verify `docker run --rm hello-world`.
-
-Clone your private fork over SSH onto the local server and enter the checkout:
-
-```bash
-mkdir -p ~/docker
-git clone git@github.com:YOUR-USERNAME/kickstarrt.git ~/docker/kickstarrt
-cd ~/docker/kickstarrt
-```
-
-Replace `YOUR-USERNAME` with your GitHub username.
-
-Set the host timezone as described in the
-[VPS-only Quickstart](quickstart#set-the-host-time-zone) so systemd timers follow your intended
-wall-clock time. Containers use `TIMEZONE` passed as `TZ`, not a host timezone mount; `just init`
-defaults it from the host. Then initialize the stack. Enter the Cloudflare DNS token when prompted;
-local Traefik still uses it for HTTPS on the tailnet, while Pangolin terminates TLS for public
-resources.
-
-```bash
-just init
-```
-
-At the end of `just init`, choose yes when asked whether to enable Pangolin's Newt adapter. Init
-detects the local Tailscale address, configures the service domain, creates the private stack `.env`
-files, and derives the Pangolin endpoint as `https://pangolin.<DOMAIN>`. It prompts for the site ID
-and site secret; the secret is entered without echo. `PUBLIC_BIND` uses the same default-route
-detection as the VPS deployment, so it typically selects the local server's LAN address. Newt does
-not change this binding. The app routers still remain tailnet-only unless you explicitly enable
-them; see the optional LAN access section below.
-
-## 3. Point private administration at the local server
-
-Create a DNS-only wildcard record for the domain that points at the local server's Tailscale IP:
-
-Run `tailscale ip -4` on the server and use that address for `*.DOMAIN` in the domain provider's DNS
-zone. Keep the record DNS-only. Tailnet clients can resolve it through their usual recursive resolver;
-no special Tailscale nameserver setting is needed. If a resolver filters the Tailscale address range,
-see [Tailscale DNS troubleshooting](tailscale#service-access).
-
-Keep an explicit `pangolin.<DOMAIN>` A record pointing to the Pangolin VPS's public IP; it overrides
-the wildcard. Tailnet clients reach that dashboard through the public route, while other
-unconfigured names under `DOMAIN` resolve to the local server's tailnet IP.
-
-## 4. Connect the local server to Pangolin
-
-In the Pangolin dashboard, create a site. When you enable Newt at the end of `just init`, enter the
-site ID and secret. The endpoint is derived from `DOMAIN` as `https://pangolin.<DOMAIN>`. These
-values are stored in the ignored `stacks/media-server/.env` file:
-
-```dotenv
-COMPOSE_PROFILES=pangolin
-PANGOLIN_ENDPOINT=https://pangolin.<DOMAIN>
-NEWT_ID=<site-id>
-NEWT_SECRET=<site-secret>
-```
-
-Keep this file private; it is ignored by Git. The `pangolin` profile starts Newt on the existing
-`internal` Docker network shared with the stack's services. Configure Pangolin resources only for
-Jellyfin and Seerr; Newt can reach other services on that network, so keep admin apps private through
-Pangolin configuration and their own authentication. Do not use host networking or configure
-Pangolin resources for home-LAN subnets.
-
-Start the stack:
-
-```bash
-just up
-just logs-svc newt
-```
-
-Newt establishes outbound connections to Pangolin over TCP 443 and UDP 51820. No inbound port
-forwarding is needed at home. See the [Pangolin connector notes](services/pangolin) for network and
-authentication details. Run `just health` to check the local stack and private ingress.
-
-## 5. Configure the apps
-
-Use the [VPS-only Quickstart app setup](quickstart#9-set-up-the-apps) to configure InfiniDysk, the
-Arr apps, Jellyfin, Seerr, indexers, and Maintainerr. They are initially available to administrators
-over Tailscale only. Set up encrypted backups using the
-[backup guide](maintenance/backups).
-
-## 6. Publish Jellyfin and Seerr through Pangolin
-
-Create two HTTP(S) resources in Pangolin and set their targets to:
-
-| Resource | Target |
-| --- | --- |
-| Jellyfin | `http://jellyfin:8096` |
-| Seerr | `http://seerr:5055` |
-
-For **each public resource**, verify that SSL is enabled in Pangolin. With SSL enabled, Pangolin
-serves the resource over HTTPS and redirects HTTP requests to HTTPS; if it is disabled, the resource
-may be available over plain HTTP. This setting is separate from the internal target URLs above,
-which remain HTTP over the Newt tunnel. It applies to resources published through Pangolin, not
-services kept internal.
-
-Add DNS-only A records for the public Jellyfin and Seerr hostnames, pointing them to the Pangolin
-VPS (for example, `watch.<DOMAIN>` and `requests.<DOMAIN>`). For this Internet ingress path, leave
-the local Traefik public routers disabled and do not forward ports from your home router. For
-optional direct LAN access, see the next section.
-
-Keep Jellyfin and Seerr authentication enabled. Pangolin's default SSO may not work with native
-Jellyfin TV/mobile clients; test those clients and configure the Jellyfin resource's Pangolin auth
-policy accordingly.
-
-On tailnet devices, the wildcard record resolves names under `DOMAIN` directly to the local server.
-That is a private bypass to local Traefik; public users resolve explicit DNS-only records to
-Pangolin and traverse Newt. Test the public route from a device that is **not** on your tailnet,
-including actual playback.
-
-## 7. Optional: LAN access without Tailscale
-
-This gives devices on your trusted home LAN a direct route through local Traefik. Internet users
-still reach Pangolin; this setup does not require a home-router port-forward. Leave any such
-forwarding disabled.
-
-If a LAN device uses the public `watch.<DOMAIN>` hostname without a local DNS override, it reaches
-the Pangolin VPS. Jellyfin's video then crosses your home internet connection to the VPS and back to
-the player, using home upload and download bandwidth. A typical home router cannot bypass that route:
-the hostname points to the remote VPS, not to the router. The LAN DNS overrides below keep local
-playback on your home network; public DNS and Internet users continue to use Pangolin.
-
-1. Give the local server a stable, private LAN IPv4 address (for example, with a DHCP reservation).
-2. Check that `PUBLIC_BIND` in `stacks/traefik/.env` is set to that LAN address, such as
-   `192.168.1.20`. If it is different, update it; do not use `0.0.0.0` or a public address. Apply
-   the port binding:
-
-   ```bash
-   just up
-   ```
-
-3. Enable the Jellyfin and Seerr routers on local Traefik:
-
-   ```bash
-   just public enable jellyfin seerr
-   ```
-
-   This enables the `https` and `https-tailnet` entrypoints for those apps. Despite the command's
-   “public” name, the `https` listener is bound only to the LAN address you configured.
-4. Configure your LAN DNS resolver (such as your router or Pi-hole) with local overrides mapping
-   `watch.<DOMAIN>` and `requests.<DOMAIN>` to the server's LAN address. Keep the public Cloudflare
-   records pointing to the Pangolin VPS. Tailscale devices use the public wildcard record and the
-   server's `TAILNET_IP`.
-5. If a host firewall is enabled, allow TCP `80` and `443` only from your trusted LAN subnet; Docker
-   published ports may need Docker-aware firewall rules. See the
-   [VPS-only Quickstart's UFW notes](quickstart#6-choose-the-firewall-model) and adapt the source
-   range. Do not add home-router port forwards.
-
-Test the LAN URLs from a device that is not connected to Tailscale. Keep Jellyfin and Seerr
-authentication enabled; LAN reachability is not a substitute for application authentication.
-
-For ongoing updates, keep `COMPOSE_PROFILES=pangolin` set on the local server so `just update-all`
-includes Newt. Update Pangolin on the VPS separately with `sudo pangolin-helper update`.
+rotation details. Keep `COMPOSE_PROFILES=pangolin` set on the local server so `just update-all`
+includes Newt; update Pangolin on the VPS separately with `sudo pangolin-helper update`.

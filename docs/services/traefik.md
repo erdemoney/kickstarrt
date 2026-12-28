@@ -14,7 +14,7 @@ are opt-in; management services remain tailnet-only. For the complete security m
 This page's Internet-public routing instructions apply to the **VPS-only deployment**. In
 local-server mode, Pangolin handles Internet access while local Traefik serves tailnet access by
 default; direct LAN access is an optional configuration in the
-[Local-server Quickstart](../local-server-quickstart#7-optional-lan-access-without-tailscale).
+[Local-server Quickstart](../local-server-quickstart#4-optional-enable-direct-home-network-access).
 
 ## Public access
 
