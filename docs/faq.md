@@ -83,13 +83,28 @@ happens. The stack leans into this: the shipped
 [Direct Play and Direct Play (Anime) quality profiles](services/recyclarr) score
 anything that would force a video transcode out of the grab candidates entirely.
 
-## Why use symlinks with Jellyfin?
+## Why use symlinks with Jellyfin when STRM is recommended?
 
-Jellyfin, the Arrs, and InfiniDysk share the same FUSE mount, so library symlinks expose media as
-regular file paths to Jellyfin while the media remains on the Usenet provider. This lets Jellyfin
-probe files during library scans and use file-based features. Keep the FUSE mount available at the
-same container path in every media reader; see [Jellyfin](services/jellyfin) and
-[InfiniDysk](services/infinidysk).
+InfiniDysk recommends STRM for Jellyfin when the server cannot access its FUSE mount: a STRM is a
+signed HTTP URL and needs no shared mount. This deployment uses symlinks because Jellyfin and the
+Arrs all run beside InfiniDysk and can share FUSE.
+
+A STRM is a text pointer, not a local media file. Jellyfin treats it as a shortcut and skips probing
+the remote target during a normal library scan, so duration and stream information are unavailable
+until playback. FFmpeg can open the URL for playback, but file-based features such as chapter-image
+and Trickplay extraction cannot process it as a local file. Symlinks expose the FUSE target to
+Jellyfin as a `File`; neither strategy stores the media on the VPS. TheIntroDB is used here instead
+of local Intro Skipper analysis.
+
+With STRM inputs, Jellyfin can retain Remux HLS segments in `/transcode` as the client watches them.
+FUSE symlinks expose a `File` input, allowing Jellyfin to clean segments during playback. The
+transcode path uses the container's disk-backed writable layer, so this cleanup avoids unnecessary
+disk use.
+
+The trade-off is that symlinks require the FUSE mount to be available at the same container path in
+every reader. STRM is more portable when Jellyfin cannot share that mount. See
+[Jellyfin](services/jellyfin) and
+[InfiniDysk's import-strategy guide](https://www.infinidysk.com/v2/install/import-strategy/).
 
 ## Why Usenet instead of torrents or Debrid?
 
