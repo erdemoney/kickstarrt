@@ -9,7 +9,7 @@ x-timezone: &timezone
 
 services:
   beszel:
-    image: ghcr.io/henrygd/beszel/beszel:0.21.2
+    image: ghcr.io/henrygd/beszel/beszel:0.22.0
     container_name: beszel
     <<: *base
     environment:
@@ -37,7 +37,7 @@ services:
       start_period: 10s
 
   beszel-agent:
-    image: ghcr.io/henrygd/beszel/beszel-agent:0.21.2
+    image: ghcr.io/henrygd/beszel/beszel-agent:0.22.0
     container_name: beszel-agent
     <<: *base
     profiles:
