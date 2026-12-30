@@ -235,7 +235,7 @@ hunt-status:
 hunt-unschedule:
     python3 -m scripts.hunt unschedule
 
-# Read-only host, firewall, DNS, container, FUSE-mount, and backup health checks.
+# Read-only host, firewall, DNS, container, FUSE-mount, GPU, and backup checks.
 [group('Diagnostics')]
 health:
     python3 -m scripts.health
