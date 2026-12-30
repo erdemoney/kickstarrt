@@ -33,11 +33,24 @@ IO_SOME_FAIL_AVG10 = 60.0
 IO_FULL_WARN_AVG10 = 10.0
 IO_FULL_FAIL_AVG10 = 25.0
 BACKUP_MAX_AGE_HOURS = 36
+MEDIA_SERVER_ENV_FILE = ROOT / "stacks" / "media-server" / ".env"
+JELLYFIN_OPENCL_INTEL_MOD = "linuxserver/mods:jellyfin-opencl-intel"
 
 
-def command_output(command: tuple[str, ...]) -> tuple[bool, str]:
+def command_output(
+    command: tuple[str, ...], *, timeout: float | None = None
+) -> tuple[bool, str]:
     try:
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        result = subprocess.run(
+            command, capture_output=True, text=True, check=False, timeout=timeout
+        )
+    except subprocess.TimeoutExpired:
+        detail = (
+            f"command timed out after {timeout:g}s"
+            if timeout is not None
+            else "command timed out"
+        )
+        return False, detail
     except OSError as exc:
         return False, str(exc)
     detail = (result.stdout.strip() or result.stderr.strip()).strip()
@@ -152,6 +165,60 @@ def check_fuse_mount(results: list[tuple[str, str, str]]) -> None:
             "InfiniDysk FUSE",
             OK if mounted else FAIL,
             "mounted and visible in Jellyfin" if mounted else "not mounted in Jellyfin",
+        )
+    )
+
+
+def check_jellyfin_opencl(results: list[tuple[str, str, str]]) -> None:
+    """Probe Intel OpenCL only when Jellyfin is configured to use its Intel mod."""
+    env = EnvFile(MEDIA_SERVER_ENV_FILE)
+    mods = env.get("JELLYFIN_DOCKER_MODS")
+    if JELLYFIN_OPENCL_INTEL_MOD not in {mod.strip() for mod in mods.split("|")}:
+        return
+
+    dri_path = env.get("JELLYFIN_DRI_PATH", "/dev/null")
+    if not dri_path or dri_path == "/dev/null":
+        results.append(
+            (
+                "Jellyfin Intel OpenCL",
+                FAIL,
+                "Intel OpenCL mod is enabled but no render device is configured",
+            )
+        )
+        return
+
+    command = (
+        "docker",
+        "exec",
+        "jellyfin",
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-hide_banner",
+        "-v",
+        "error",
+        "-init_hw_device",
+        f"vaapi=va:{dri_path},driver=iHD",
+        "-init_hw_device",
+        "opencl=ocl@va",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=size=16x16:rate=1",
+        "-frames:v",
+        "1",
+        "-f",
+        "null",
+        "-",
+    )
+    ok, detail = command_output(command, timeout=15)
+    if ok:
+        results.append(("Jellyfin Intel OpenCL", OK, "Intel OpenCL available"))
+        return
+
+    results.append(
+        (
+            "Jellyfin Intel OpenCL",
+            FAIL,
+            detail[-240:] if detail else "FFmpeg OpenCL initialization failed",
         )
     )
 
@@ -382,6 +449,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         check_host_firewall(results)
         check_backup(results)
+        check_jellyfin_opencl(results)
         check_command(
             "internal network",
             ("docker", "network", "inspect", "internal"),
