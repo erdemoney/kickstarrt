@@ -26,6 +26,7 @@ BACKUP_HOST = "kickstarrt"
 # `**` matches any number of path components (restic-specific extension).
 BACKUP_EXCLUDES = [
     "/repo/data/**/cache",
+    "/repo/data/jellyfin/modcache",
     "/repo/data/**/log",
     "/repo/data/**/logs",
     "/repo/data/**/transcodes",

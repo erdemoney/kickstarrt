@@ -49,9 +49,10 @@ leave the mod unset. After changing hosts or GPU selection with `just init`, run
 Jellyfin with the updated device and mod settings. Jellyfin also receives the `DAC_OVERRIDE` capability
 so the mod can install its OpenCL packages during container startup; other containers do not receive
 this capability.
-The `jellyfin_modcache` Docker volume persists downloaded mod layers at `/modcache` across container
-recreation. This lets LinuxServer apply the cached Intel OpenCL mod when the registry is temporarily
-unavailable; the first successful download still requires registry access.
+The host directory `data/jellyfin/modcache` is mounted at `/modcache` to persist downloaded mod layers
+across container recreation. This lets LinuxServer apply the cached Intel OpenCL mod when the registry
+is temporarily unavailable; the first successful download still requires registry access. This
+rebuildable cache is excluded from Restic backups.
 
 ## Transcoding path
 

@@ -52,10 +52,9 @@ services:
       - "${JELLYFIN_DRI_PATH:-/dev/null}:${JELLYFIN_DRI_PATH:-/dev/null}"
     volumes:
       - ../../data/jellyfin/config:/config
+      - ../../data/jellyfin/modcache:/modcache
       - ../../data/media:/mnt/media
       - /mnt/infinidysk:/mnt/infinidysk:rslave
-      # Keep downloaded LinuxServer mods available across container recreation.
-      - jellyfin_modcache:/modcache
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.jellyfin.entrypoints=${JELLYFIN_ENTRYPOINTS:-https-tailnet}"
@@ -316,6 +315,3 @@ networks:
   default:
     name: internal
     external: true
-
-volumes:
-  jellyfin_modcache:
