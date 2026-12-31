@@ -147,6 +147,7 @@ def main() -> int:
 
         directories = (
             "jellyfin/config",
+            "jellyfin/modcache",
             "seerr/config",
             "maintainerr",
             "radarr",

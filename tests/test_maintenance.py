@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import call, patch
 
 from scripts import maintenance
-from scripts.backup import IMAGE, restic_command
+from scripts.backup import BACKUP_EXCLUDES, IMAGE, restic_command
 
 
 class MaintenanceTests(unittest.TestCase):
@@ -34,6 +34,9 @@ class MaintenanceTests(unittest.TestCase):
         self.assertIn("--pull=missing", command)
         self.assertIn(IMAGE, command)
         self.assertIn("--read-only", command)
+
+    def test_backup_excludes_jellyfin_mod_cache(self):
+        self.assertIn("/repo/data/jellyfin/modcache", BACKUP_EXCLUDES)
 
 
 if __name__ == "__main__":
