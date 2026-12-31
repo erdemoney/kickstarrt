@@ -54,6 +54,8 @@ services:
       - ../../data/jellyfin/config:/config
       - ../../data/media:/mnt/media
       - /mnt/infinidysk:/mnt/infinidysk:rslave
+      # Keep downloaded LinuxServer mods available across container recreation.
+      - jellyfin_modcache:/modcache
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.jellyfin.entrypoints=${JELLYFIN_ENTRYPOINTS:-https-tailnet}"
@@ -314,3 +316,6 @@ networks:
   default:
     name: internal
     external: true
+
+volumes:
+  jellyfin_modcache:
