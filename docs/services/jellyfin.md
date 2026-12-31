@@ -53,6 +53,8 @@ The host directory `data/jellyfin/modcache` is mounted at `/modcache` to persist
 across container recreation. This lets LinuxServer apply the cached Intel OpenCL mod when the registry
 is temporarily unavailable; the first successful download still requires registry access. This
 rebuildable cache is excluded from Restic backups.
+Compose sets `DOCKER_MODS_FORCE_REGISTRY=true` so the mod initializer fetches from Docker Hub directly,
+avoiding the current LSCR OCI-index lookup failure.
 
 ## Transcoding path
 
