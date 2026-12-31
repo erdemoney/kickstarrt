@@ -1,5 +1,9 @@
 x-base: &base
   restart: unless-stopped
+  # Keep external lookups independent of the host resolver's boot-time state.
+  dns:
+    - 1.1.1.1
+    - 1.0.0.1
   security_opt:
     - no-new-privileges:true
   pids_limit: 512
