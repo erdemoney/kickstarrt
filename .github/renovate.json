@@ -13,8 +13,10 @@
       ]
     }
   ],
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "kickstArrt dependency dashboard",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "kickstArrt dependency dashboard"
+  },
   "enabledManagers": [
     "docker-compose",
     "github-actions",
